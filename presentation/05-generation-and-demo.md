@@ -1,21 +1,23 @@
 # 5. From ranked passages to an answer
 
+> The search hands over numbered passages. The answer model reads them with the question and can point to the passage it used. We can open that passage and check the answer ourselves.
+
 ## The generation path
 
-1. **Package evidence.** `build_sources()` takes the ranked node IDs and scores, resolves them back to source text, and numbers the results in retrieval order. It adds a document title and passage number when available. Its default budget is 1,800 whitespace words across the source passages. If the last source would exceed the budget, it can be shortened or omitted.
-2. **Build the API messages.** `build_messages()` combines a system prompt, optional recent chat turns, numbered sources, and the question. The grounded mode instructs the model to use the supplied sources, cite numbers such as `[1]`, and say when the sources are insufficient. The open mode permits marked general knowledge. The answer benchmark uses a short-answer prompt.
-3. **Call the generation model.** `LLMClient` submits chat completions to the selected Groq or Gemini endpoint. `GROQ_API_KEY` or `GEMINI_API_KEY` authorizes the call. `GROQ_MODEL` or `GEMINI_MODEL` can pin the model. Query encoding and evidence retrieval happen in the project before this remote request.
-4. **Render the answer and evidence.** The code normalizes citation markers and recognizes source numbers within the supplied range. The source panel exposes evidence for checking support. Citation recognition checks numbering. A reviewer still checks that each cited passage entails the corresponding claim. [Generation code](../algorithms/llm_answer.py) · [Streamlit answer and source display](../app.py)
+1. **Number the passages.** `build_sources()` looks up the original text for each search result. It gives the results numbers in ranked order and adds the document title and passage number when available. The default source budget is 1,800 words, so the last passage may be shortened or left out.
+2. **Prepare the request.** `build_messages()` puts together the question, the numbered sources, instructions for the model, and recent chat messages if needed. In **grounded mode**, the instructions ask the model to use those sources, cite them with numbers like `[1]`, and say when the passages give too little information. **Open mode** lets the model use general knowledge if it marks it as such.
+3. **Send the request.** After the project finds the passages, `LLMClient` sends the messages to Groq or Gemini. `GROQ_API_KEY` or `GEMINI_API_KEY` gives access to the service. `GROQ_MODEL` or `GEMINI_MODEL` can select the model. The answer benchmark uses short-answer instructions.
+4. **Show the answer with its sources.** The code checks whether a citation number points to a passage we sent. In the source panel, check whether that passage actually supports the claim. [Generation code](../algorithms/llm_answer.py) · [Streamlit answer and source display](../app.py)
 
 ### Three different roles for models
 
 | Model or component | Stage | Output |
 |---|---|---|
-| MiniLM sentence encoder | Build and query | An embedding for a chunk, abstract, or question |
-| BART, when abstractive build mode is selected | Build | An internal node's routing abstract |
-| Groq or Gemini chat model | Query, after retrieval | A response to the user's question |
+| MiniLM sentence encoder | Building the tree and asking a question | The numbers used to compare passages, summaries, and questions |
+| BART in `llm` build mode | Building the tree | A summary of a group of passages |
+| Chat model via Groq or Gemini | After the search | The final answer |
 
-The routing abstract can omit details. HAT's default passage search returns original leaves as the evidence for generation. Collapsed search can return an abstract among its results, which is labelled accordingly by the source builder. [Summarizer](../algorithms/algo3_hierarchical_abstract_tree.py) · [Retrieval](04-query-and-retrieval.md)
+A group summary helps point the search in the right direction. The default HAT search sends original passages as evidence for the answer. The collapsed search can also return summaries, which are labelled as such. [Summarizer](../algorithms/algo3_hierarchical_abstract_tree.py) · [Retrieval](04-query-and-retrieval.md)
 
 ## Live walkthrough
 
@@ -25,10 +27,10 @@ From the repository root with the dependencies installed, use the standalone Stu
 python web_server.py
 ```
 
-1. Open [HAT-RAG Studio](http://127.0.0.1:8000/). Select the Tier 1 finance tree. In the tree view, open a leaf and an abstract and point out the difference in provenance and content. Enable the lateral links to show how related branches can be connected.
-2. In **Interactive Search**, enter **How does Tesla set its warranty reserves?** Select HAT-RAG, `k = 5`, and beam width `3`. Point out the ranked passages, trace, and assembled context. The Studio serves these retrieval payloads through `POST /api/search`. [Studio HTML](../web/index.html) · [Search endpoint](../web_server.py)
-3. Open the first Tesla passage. Show the line about establishing warranty reserves at vehicle delivery, using historical repair claims and component failure modeling. The source carries the Tesla report filename and passage index. [Source report](../finance_data/reports/TSLA_Tesla_Financial_Report_2024.txt)
-4. For a generated answer, run the separate generation CLI with a configured provider key, or open **Ask** in the Streamlit app. Click the cited source and check the claim against its text. [CLI](../algorithms/llm_answer.py) · [Streamlit app](../app.py)
+1. Open [HAT-RAG Studio](http://127.0.0.1:8000/) and select the Tier 1 finance tree. Open an original passage and a group summary. Turn on lateral links to show where the search can jump between branches.
+2. In **Interactive Search**, ask **How does Tesla set its warranty reserves?** These are amounts the company sets aside for expected warranty costs. Choose HAT-RAG, `k = 5`, and beam width `3`. Show the list of passages and the **trace**, which records how the search found them. Studio gets the results from `POST /api/search`. [Studio HTML](../web/index.html) · [Search endpoint](../web_server.py)
+3. Open the first Tesla passage. It says Tesla sets up the reserves when a vehicle is delivered. Tesla uses past repair claims and estimates of how parts might fail. Show the report filename and passage number so the examiner can see where that answer came from. [Source report](../finance_data/reports/TSLA_Tesla_Financial_Report_2024.txt)
+4. For a written answer, run the command below with an API key, or go to **Ask** in Streamlit. Open the cited passage and compare it with the answer. [CLI](../algorithms/llm_answer.py) · [Streamlit app](../app.py)
 
 ```powershell
 # Retrieval trace and evidence. Uses the shipped finance index and local encoder.
@@ -43,14 +45,14 @@ python algorithms/llm_answer.py --provider groq -k 5 --query "How does Tesla set
 | Observation | What it means |
 |---|---|
 | 24 leaves and 32 total nodes | The index includes both passages and abstracts. |
-| Five abstracts competed for a beam of three | A routing decision kept the highest-scoring abstracts at that step. |
-| `tesla` matched five leaves and added one | Four of those leaves had already been reached. The posting list recovered the remaining one. |
-| Two additional leaves arrived through alpha links | Cross-branch neighbors grew the candidate pool. |
-| PageRank ran on 16 leaves and the search scored 21 nodes | The 21 scored nodes include the 16 leaves plus five abstracts. |
-| `TSLA#c4` ranked first | Its original text supplies the warranty policy. The CLI normalized its rank to `1.000`. |
+| Five abstracts competed for a beam of three | At that step, we had five summaries to choose from. We kept the three with the best scores. |
+| `tesla` matched five leaves and added one | The search already had four of the five passages. Looking up the name found the last one. |
+| Two additional leaves arrived through alpha links | Shortcuts to other groups added two passages to the list. |
+| PageRank ran on 16 leaves and the search scored 21 nodes | It compared the question with 16 passages and five summaries, then used PageRank to order the passages. |
+| `TSLA#c4` ranked first | This passage explains the warranty policy. The CLI shows the top ranking score as `1.000`. |
 
 The trace above was reproduced using the CPU CLI with MiniLM. Studio timings and candidate counts can vary with the selected settings. The demonstration stops at evidence if provider access is unavailable. A source-grounded example answer for the walkthrough is **Tesla establishes warranty reserves at vehicle delivery based on historical repair claims and component failure modeling [1].** [Source report](../finance_data/reports/TSLA_Tesla_Financial_Report_2024.txt)
 
 ## Showing a direct API comparison
 
-For an additional experiment, compare three inputs under the same model and question. A question-only request tests what the model supplies from its own knowledge. A full-corpus request tests whether it can find the fact in all the text. A HAT-RAG request tests whether a small retrieved context supplies enough evidence. Use questions with known answers and questions whose requested fact is absent from the corpus, and check each response against that corpus. This separates the effect of providing evidence from the effect of retrieval. [Committed answer benchmark and scoring](06-evaluation.md#answer-evaluation)
+For an optional experiment, ask the same model the same question three ways. Give it the question alone, give it every document, or give it only the passages HAT-RAG finds. Include one question you can answer from the reports and one about a detail the reports leave out. Check every answer against the original text. This shows what changes when the model is given evidence and when that evidence has already been narrowed down. [Answer benchmark and scoring](06-evaluation.md#answer-evaluation)

@@ -1,8 +1,10 @@
 # 3. From embeddings to a hierarchical abstract tree
 
+> Imagine grouping report passages by topic. Each group gets a short summary, and groups with similar summaries can be put together again. A search can start with the summaries and open the groups that look most useful.
+
 ## Inputs and outputs
 
-Algorithm 3 receives chunk records and their dense vectors. It creates one level-zero leaf per chunk. An internal node stores an abstract, its own vector, pointers to its children, and metadata such as keywords and the count of contributing documents. Each leaf keeps its original passage. In the shipped finance tree the level counts are 24 leaves, 5 first-level abstracts, 2 second-level abstracts, and 1 root. [Tree builder](../algorithms/algo3_hierarchical_abstract_tree.py) · [Finance tree artifact](../algorithms/hat_finance_tree_structure.json)
+Algorithm 3 starts with the original passages and their embeddings. Each passage is a **leaf**, an item at the bottom of the tree. A group above it stores an **abstract** (a short summary), its own embedding, and links to its members, called its **children**. The top is the **root**. The saved finance tree has 24 passages, 5 first-level summaries, 2 second-level summaries, and 1 root. [Tree builder](../algorithms/algo3_hierarchical_abstract_tree.py) · [Finance tree artifact](../algorithms/hat_finance_tree_structure.json)
 
 ```mermaid
 flowchart TD
@@ -15,46 +17,48 @@ flowchart TD
     Q -. alpha link .-> S
 ```
 
-Solid edges represent parent–child membership. The dashed edge illustrates similarity across two parent clusters. The tree provides a hierarchy and the links provide additional routes between branches.
+Solid lines show which group a passage belongs to. The dashed line shows an **alpha link**, which lets search jump between related passages in different groups.
 
 ## Spherical k-means per level
 
-For $n$ active nodes, the initial requested cluster count is $k = \lceil n/\text{target\_children}\rceil$. The builder clamps this to the valid range and can cap it on the final planned level when a single root is requested. This gives a target size for a cluster. Individual clusters vary in size.
+**Spherical k-means** groups items whose embeddings point in similar directions. Start with a few group centers, send each item to its closest center, then move each center to the average of its group's members. Repeat until the grouping settles or the step limit is reached.
 
-1. **Normalize the inputs.** Stack the $n$ vectors as a matrix $X \in \mathbb{R}^{n \times d}$. Scale every nonzero row to unit length.
-2. **Seed initial centers.** The code's k-means++-style routine selects a seeded random first point. Each later draw favors points far from their best current center, using weights proportional to $(1 - \max_c x_i^\top c)^2$. A running maximum updates with only the latest center.
-3. **Assign every node.** Multiply $X C^\top$, where $C$ holds the $k$ unit centroids. Row $i$ chooses the cluster with the largest cosine score.
-4. **Update centers.** Take the mean of the assigned vectors and project it back to unit length. If an empty cluster appears, reseed it using a poorly matched point. The Torch path groups updates with `index_add_` and checks convergence every four iterations or at the final iteration. The NumPy path checks each iteration. The default iteration limit is 50.
-5. **Record the clustering result.** The builder can report cohesion, which is the mean cosine between each node and its assigned centroid. The reported inertia sums $1$ minus the best final similarity per point. [Spherical k-means implementation](../algorithms/algo3_hierarchical_abstract_tree.py)
+### If asked for the algorithm details
 
-**Why spherical?** The retrieval space is organized by direction. For unit vectors $x$ and $c$, $\lVert x-c\rVert_2^2 = 2 - 2x^\top c$. Normalizing the centroids at each update preserves the angular interpretation. One assignment pass costs about $O(nkd)$ for $d$ dimensions and $k$ centers.
+1. **Choose how many groups to make.** With $n$ items, start with $k = \lceil n/\text{target\_children}\rceil$. This is the item count divided by the target group size, rounded up. Groups can end up different sizes. The code can reduce the group count near the top to reach a single root.
+2. **Make the vectors length one and pick starting centers.** The first center is chosen at random with a fixed seed so runs can be repeated. The k-means++-style rule favors starting points far from the centers picked so far, using weights proportional to $(1 - \max_c x_i^\top c)^2$.
+3. **Assign each item to a group.** Multiply $X C^\top$, where $X$ contains item vectors and $C$ contains the group centers. Pick the group with the highest **cosine similarity** for each item.
+4. **Move each center.** Average the vectors assigned to the group, then make the new center length one. If a group is empty, restart it at a point that fits its current group poorly. The default limit is 50 rounds. PyTorch checks whether the scores have settled every four rounds or at the last round. NumPy checks every round.
+5. **Report how tight the groups are.** **Cohesion** is the average similarity between each item and its assigned center. **Inertia** adds up $1$ minus each item's best similarity, so a lower value means the items fit their centers more closely. [Spherical k-means implementation](../algorithms/algo3_hierarchical_abstract_tree.py)
+
+**Why spherical?** Vectors of length one all sit on the surface of a sphere. That makes grouping about the direction in which each vector points. In the math, $\lVert x-c\rVert_2^2 = 2 - 2x^\top c$ for unit vectors. An assignment round compares $n$ items with $k$ centers using $d$ numbers per vector, so its cost is about $O(nkd)$.
 
 ## Cluster summaries and parent vectors
 
 | Mode | How it makes the abstract |
 |---|---|
-| `extractive` | Split the child text into candidate sentences, encode them, and rank them by dot product against the cluster centroid. Select up to three qualifying sentences and put them back in input order. The selection logic has first-sentence or text-prefix fallbacks when the centroid, encoder, or sentence candidates are unavailable. |
-| `hybrid` | Use stratified extraction. Choose the highest-scoring sentence available from each immediate child, then fill from remaining high-scoring sentences. The usual four-sentence limit can truncate coverage when there are more qualifying children than available slots. This mode copies selected sentences. |
-| `llm` | Load the local BART-family encoder–decoder checkpoint, default `facebook/bart-large-cnn`. It receives bounded child text and decodes an abstractive summary. This path uses deterministic generation with one beam on CPU and four on CUDA. A generation exception can trigger extractive fallback. |
-| `auto` | Attempt the cached local summarizer, with extractive mode available when the model cannot be loaded. |
+| `extractive` | Copy up to three original sentences that best match the group's center. Keep them in their original order. The code can fall back to earlier sentences or a short piece of the input if it cannot rank sentences. |
+| `hybrid` | Try to pick the best sentence from each member first. Then fill any free spots with the strongest remaining sentences. The usual four-sentence limit can leave some members out. |
+| `llm` | Ask a local BART model, usually `facebook/bart-large-cnn`, to write a summary in its own words. The technical name is **abstractive summarization**. The input has a size limit. BART keeps one possible output at a time on CPU and four on CUDA, and the builder can fall back to sentence selection if generation fails. |
+| `auto` | Try the locally cached summary model first. Use sentence selection if the model fails to load. |
 
-`_build_level()` encodes each chosen abstract with MiniLM and uses that output as the **parent embedding**. The centroid determined cluster membership and can help select the text. The abstract embedding represents the text the parent actually stores. This makes the parent searchable in the same embedding space as leaves and questions. [Summarizer and `_build_level()`](../algorithms/algo3_hierarchical_abstract_tree.py)
+The **centroid**, or group center, helps form the group and can help pick summary sentences. The **parent embedding** comes from running MiniLM on the finished summary. This gives search numbers for the exact summary stored at that point in the tree. [Summarizer and `_build_level()`](../algorithms/algo3_hierarchical_abstract_tree.py)
 
-A one-member cluster can promote its child directly. This avoids adding a redundant wrapper node and can make branch depths uneven. The builder repeats clustering and abstraction until it reaches one top node or the level limit. A remaining group of top nodes can receive a global root above it. [Tree builder](../algorithms/algo3_hierarchical_abstract_tree.py)
+If a group has just one item, the builder can carry that item to the next round directly. This saves a layer of wrapping and means branches can have different depths. The builder stops when it has one top item or reaches the level limit. It can add a root to bring any remaining branches together. [Tree builder](../algorithms/algo3_hierarchical_abstract_tree.py)
 
 ## Alpha links and persistence
 
-After the parent pointers exist, the builder examines peers at the same stored level. A peer qualifies when its cosine score clears $\alpha$ and the two nodes have different parents, subject to the per-node link cap. A link between disjoint source-document sets is tagged `cross_document`. Other qualifying links are tagged `cross_cluster`. Stored links have a target node ID and rounded similarity. The indexing step symmetrizes link weights for the graph used in PageRank. [Tree builder](../algorithms/algo3_hierarchical_abstract_tree.py) · [Runtime graph construction](../algorithms/retrieval1_hat_beam_traversal.py)
+An **alpha link** is a shortcut between items at the same level in different groups. The builder checks whether their similarity meets the cutoff $\alpha$ and keeps only a limited number of links per item. For example, passages in separate groups might both mention warranty costs. The link is tagged `cross_document` if their source documents have no overlap and `cross_cluster` otherwise. The saved link records the other item's ID and the similarity score. PageRank uses the link in both directions. [Tree builder](../algorithms/algo3_hierarchical_abstract_tree.py) · [Runtime graph construction](../algorithms/retrieval1_hat_beam_traversal.py)
 
-- With a fixed `alpha`, the requested threshold applies. In `auto` mode, the builder takes the mean plus one standard deviation of eligible same-level similarities, clamped to $[0.35, 0.90]$.
-- Large levels score pair similarities in row blocks. This bounds matrix storage while still doing pairwise similarity work. The large-level path keeps a bounded list of 64 candidate neighbors per row before filtering out same-parent peers. Medium-sized CUDA levels can compute top candidates on the GPU. These candidate limits can drop an eligible edge outside the retained list.
-- `save_tree_json()` writes `HAT-v2`, the root IDs, node records, child IDs, links, encoder metadata, and metrics. Small indexes can store inline vectors. A large index can save one `float32` row per node to `.emb.npy`, with the row order recorded in the JSON. Keep the JSON and its matching sidecar together. [Cross-link and persistence code](../algorithms/algo3_hierarchical_abstract_tree.py)
+- **Choosing the cutoff.** Set `alpha` to a number or use `auto`. The automatic rule takes the average similarity plus one standard deviation, a measure of how spread out the scores are. It keeps the result between 0.35 and 0.90.
+- **Saving memory while building links.** For a large level, the builder compares items in batches so the full table of pair scores never needs to fit in memory at once. It keeps up to 64 possible neighbors per item before checking their groups. A qualifying match can be missed if it falls outside that list. Some levels can use the GPU to pick the top matches.
+- **Saving the tree.** The `HAT-v2` JSON file stores passages, summaries, links, and build settings. Small trees can store embeddings there too. Large trees can save the embeddings separately in `.emb.npy`, with the JSON recording which row belongs to which item. Keep the two files together. [Cross-link and persistence code](../algorithms/algo3_hierarchical_abstract_tree.py)
 
-**Panel answer on GPU use.** CUDA can accelerate encoder batches, clustering matrix multiplication, and parts of link construction. The build also includes text processing, metadata, summaries, and serialization. A CPU/GPU comparison should identify the corpus, summarizer, whether model loading is included, and the hardware actually available. [FastAPI build and race routes](../web_server.py) · [Device benchmark](../algorithms/compare-algos/run_device_benchmark.py)
+**If asked where the GPU helps.** CUDA lets the program send batches of number calculations to the GPU. That can speed up making embeddings, comparing items with group centers, and looking for shortcuts. The total build time also includes reading text, making summaries, and saving the tree. When comparing CPU and GPU times, report the data, the summary mode, the hardware, and whether you counted model loading. [FastAPI build and race routes](../web_server.py) · [Device benchmark](../algorithms/compare-algos/run_device_benchmark.py)
 
 ## Demonstrate a fresh build
 
-Run this from the repository root with the project environment active. It builds an extractive finance tree from the source files, saves and reloads it from a temporary directory, then prints the measured structure. The separate live retrieval walkthrough uses the shipped finance tree with BART-generated abstracts, so the two builds can produce different routes and ranks. [Finance inputs](../finance_data/reports) · [Live retrieval walkthrough](05-generation-and-demo.md#live-walkthrough)
+Run this from the repository root with the project environment active. It reads the finance reports, builds a tree using sentences copied from the reports, and checks that the saved tree loads again. The live search walkthrough uses the bundled tree with BART summaries. Those different summaries can change where a search goes and which passages it ranks first. [Finance inputs](../finance_data/reports) · [Live retrieval walkthrough](05-generation-and-demo.md#live-walkthrough)
 
 ```powershell
 @'
