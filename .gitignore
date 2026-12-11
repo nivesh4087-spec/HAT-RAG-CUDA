@@ -49,11 +49,14 @@ hit_sound.wav
 data/multihop_rag/raw/
 data/multihop_rag/trees/
 
-# Local caches, large Tier 5 tree/corpus, test/tool artifacts
+# Local caches, large Tier 5 & IMDb Zenodo tree/corpus, test/tool artifacts
 *.pkl
-algorithms/hat_tier5_tree_structure.json
-algorithms/hat_tier5_tree_structure.npy
+algorithms/*.emb.npy
+algorithms/hat_tier5_tree_structure.*
+algorithms/hat_imdb_tree_structure.*
 finance_data/tier5_common_knowledge/
+finance_data/imdb_zenodo/
+finance_data/imdb_movies/
 .playwright-mcp/
 .pytest_cache/
 research_papers/*.pdf

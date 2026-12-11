@@ -9,7 +9,9 @@ Launch:
 import json
 import pickle
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -116,6 +118,19 @@ DATASETS: Dict[str, Dict[str, Any]] = {
             "How did the Internet start and how do computers communicate across it?",
         ],
     },
+    "imdb": {
+        "title": "IMDb / Movies Collection (218,505 Nodes)",
+        "short_title": "IMDb Movies (218,505 nodes)",
+        "desc": "100,285 Movies (Full Zenodo Collection) | 200,706 Leaf Chunks | 218,505 Nodes | 654,228 Alpha Links",
+        "tree_file": ROOT_DIR / "algorithms" / "hat_imdb_tree_structure.json",
+        "is_synthetic": False,
+        "sample_questions": [
+            "When was 'Four Pillars of Basement' released, who directed it, who starred in it, and what is its plot?",
+            "When was 'The Beans of Egypt Maine' released, who directed it, who starred in it, and what is its plot?",
+            "When was 'Flight Into Nowhere' released, who directed it, who starred in it, and what is its plot?",
+            "Compare the director and plot of 'Avatar (2009 film)' and 'Inception'.",
+        ],
+    },
     "enterprise": {
         "title": "Scaled Benchmark (Synthetic)",
         "short_title": "Synthetic (1,809 nodes)",
@@ -133,7 +148,10 @@ DATASETS: Dict[str, Dict[str, Any]] = {
 }
 
 _EMBEDDER_CACHE: Dict[str, Any] = {}
+_SUMMARIZER_CACHE: Dict[tuple, Any] = {}
 _INDEX_CACHE: Dict[str, Any] = {}
+_INDEX_LOCKS: Dict[str, threading.Lock] = {}
+_INDEX_META_LOCK = threading.Lock()
 _PPR_CACHE: Dict[tuple, Any] = {}
 
 
@@ -144,42 +162,75 @@ def get_embedding_model(device: str = "cpu") -> Any:
     return _EMBEDDER_CACHE[device]
 
 
+def get_summarizer(mode: str, device: str) -> Any:
+    key = (mode, device)
+    if key not in _SUMMARIZER_CACHE:
+        from algorithms.algo3_hierarchical_abstract_tree import AbstractSummarizer
+        _SUMMARIZER_CACHE[key] = AbstractSummarizer(mode=mode, device=device, verbose=False)
+    return _SUMMARIZER_CACHE[key]
+
+
 def get_tree_index(dataset_key: str) -> Any:
     if dataset_key not in DATASETS:
         raise HTTPException(status_code=404, detail=f"Unknown dataset '{dataset_key}'")
     if dataset_key in _INDEX_CACHE:
         return _INDEX_CACHE[dataset_key]
 
-    from algorithms.retrieval1_hat_beam_traversal import TreeIndex
+    with _INDEX_META_LOCK:
+        lock = _INDEX_LOCKS.setdefault(dataset_key, threading.Lock())
 
-    json_path = DATASETS[dataset_key]["tree_file"]
-    if not json_path.exists():
-        raise HTTPException(status_code=404, detail=f"Tree file not found: {json_path.name}")
+    with lock:
+        if dataset_key in _INDEX_CACHE:
+            return _INDEX_CACHE[dataset_key]
 
-    embedder = get_embedding_model("cpu")
-    pkl_path = json_path.with_suffix(".pkl")
+        from algorithms.retrieval1_hat_beam_traversal import TreeIndex
 
-    if pkl_path.exists() and pkl_path.stat().st_mtime >= json_path.stat().st_mtime:
-        try:
-            with open(pkl_path, "rb") as fp:
-                nodes, root_ids = pickle.load(fp)
-            idx = TreeIndex(nodes, root_ids, embedder, device="cpu")
-        except Exception:
+        json_path = DATASETS[dataset_key]["tree_file"]
+        if not json_path.exists():
+            raise HTTPException(status_code=404, detail=f"Tree file not found: {json_path.name}")
+
+        embedder = get_embedding_model("cpu")
+        pkl_path = json_path.with_suffix(".pkl")
+
+        if pkl_path.exists() and pkl_path.stat().st_mtime >= json_path.stat().st_mtime:
+            try:
+                with open(pkl_path, "rb") as fp:
+                    nodes, root_ids = pickle.load(fp)
+                idx = TreeIndex(nodes, root_ids, embedder, device="cpu")
+            except Exception:
+                idx = TreeIndex.from_json(str(json_path), embedder=embedder, device="cpu")
+        else:
             idx = TreeIndex.from_json(str(json_path), embedder=embedder, device="cpu")
-    else:
-        idx = TreeIndex.from_json(str(json_path), embedder=embedder, device="cpu")
-        try:
-            nodes_dict = {nid: idx.nodes[pos] for nid, pos in idx.pos.items()}
-            root_ids = [idx.ids[r] for r in idx.root_idx]
-            with open(pkl_path, "wb") as fp:
-                pickle.dump((nodes_dict, root_ids), fp, protocol=pickle.HIGHEST_PROTOCOL)
-        except Exception:
-            pass
+            try:
+                nodes_dict = {nid: idx.nodes[pos] for nid, pos in idx.pos.items()}
+                root_ids = [idx.ids[r] for r in idx.root_idx]
+                with open(pkl_path, "wb") as fp:
+                    pickle.dump((nodes_dict, root_ids), fp, protocol=pickle.HIGHEST_PROTOCOL)
+            except Exception:
+                pass
 
-    _ = idx.entities
-    _ = idx.edges
-    _INDEX_CACHE[dataset_key] = idx
-    return idx
+        idx_pkl = json_path.with_suffix(".idx.pkl")
+        loaded_extras = False
+        if idx_pkl.exists() and idx_pkl.stat().st_mtime >= json_path.stat().st_mtime:
+            try:
+                with open(idx_pkl, "rb") as fp:
+                    idx._entities, idx._incidence, idx._edges = pickle.load(fp)
+                loaded_extras = True
+            except Exception:
+                pass
+
+        if not loaded_extras:
+            _ = idx.entities
+            _ = idx.entity_incidence
+            _ = idx.edges
+            try:
+                with open(idx_pkl, "wb") as fp:
+                    pickle.dump((idx._entities, idx._incidence, idx._edges), fp, protocol=pickle.HIGHEST_PROTOCOL)
+            except Exception:
+                pass
+
+        _INDEX_CACHE[dataset_key] = idx
+        return idx
 
 
 def get_ppr_retriever(dataset_key: str, damping: float = 0.5) -> Any:
@@ -195,6 +246,7 @@ def serialize_node(idx: Any, pos: int, include_vec: bool = True) -> Dict[str, An
     n = idx.nodes[pos]
     parent_id = idx.ids[idx.parent[pos]] if idx.parent[pos] >= 0 else None
     children_ids = [idx.ids[c] for c in idx.children[pos]]
+    docs_list = idx.docs[pos] if hasattr(idx, "docs") else list(n.source_docs)
     item: Dict[str, Any] = {
         "node_id": n.node_id,
         "level": int(n.level),
@@ -202,7 +254,8 @@ def serialize_node(idx: Any, pos: int, include_vec: bool = True) -> Dict[str, An
         "label": idx.label(pos),
         "text": n.text,
         "doc_id": n.doc_id,
-        "source_docs": list(n.source_docs),
+        "source_docs": list(docs_list[:12]),
+        "source_doc_count": len(docs_list),
         "parent_id": parent_id,
         "children_ids": children_ids,
         "cross_links": list(n.cross_links),
@@ -223,6 +276,7 @@ def serialize_results(idx: Any, res: Any) -> Dict[str, Any]:
         if pos is None:
             continue
         node = idx.nodes[pos]
+        docs_list = idx.docs[pos] if hasattr(idx, "docs") else list(node.source_docs)
         items.append({
             "rank": rank,
             "node_id": nid,
@@ -231,7 +285,8 @@ def serialize_results(idx: Any, res: Any) -> Dict[str, Any]:
             "level": int(idx.level[pos]),
             "is_leaf": bool(idx.is_leaf[pos]),
             "doc_id": node.doc_id,
-            "source_docs": list(node.source_docs),
+            "source_docs": list(docs_list[:12]),
+            "source_doc_count": len(docs_list),
             "section": node.metadata.get("section", ""),
             "text": node.text,
         })
@@ -285,6 +340,19 @@ class SingleBuildRequest(BaseModel):
     device: str = "cuda"
     summarizer: str = "extractive"
     alpha: float = 0.65
+
+
+class LLMCompareRequest(BaseModel):
+    dataset: str = "sample"
+    query: str
+    provider: str = "groq"
+    model: str = "openai/gpt-oss-20b"
+    api_key: Optional[str] = None
+    k: int = 6
+    beam_width: int = 3
+    diversity: float = 0.15
+    history_raw: Optional[List[Dict[str, str]]] = None
+    history_rag: Optional[List[Dict[str, str]]] = None
 
 
 @app.get("/api/datasets")
@@ -491,7 +559,7 @@ def run_search(req: SearchRequest) -> Dict[str, Any]:
 
     retrievers = {
         "hat": HATBeamRetriever(idx, beam_width=req.beam_width, diversity=req.diversity,
-                                max_link=max(80, idx.n_leaves // 10)),
+                                max_link=min(300, max(80, idx.n_leaves // 10))),
         "flat": FlatDenseRetriever(idx),
         "raptor": CollapsedTreeRetriever(idx),
         "ppr": get_ppr_retriever(req.dataset, damping=req.damping),
@@ -529,7 +597,7 @@ def benchmark_compare(req: CompareRequest) -> Dict[str, Any]:
     from algorithms.retrieval3_raptor_collapsed_tree import CollapsedTreeRetriever
 
     r1 = HATBeamRetriever(idx, beam_width=req.beam_width, diversity=req.diversity,
-                          max_link=max(80, idx.n_leaves // 10))
+                          max_link=min(300, max(80, idx.n_leaves // 10)))
     r2 = FlatDenseRetriever(idx)
     r3 = CollapsedTreeRetriever(idx)
     r4 = get_ppr_retriever(req.dataset, damping=req.damping)
@@ -619,9 +687,17 @@ def _prepare_chunks_for_tier(tier_name: str):
         "Tier 3": ROOT_DIR / "finance_data" / "tier3_financebench",
         "Tier 4": ROOT_DIR / "finance_data" / "tier4_enterprise",
         "Tier 5": ROOT_DIR / "finance_data" / "tier5_common_knowledge",
+        "IMDb": ROOT_DIR / "finance_data" / "imdb_movies",
     }
+    if "IMDb" in tier_name:
+        from finance_data.ingest_zenodo_movies import ingest_all_movies
+        corpus, _ = ingest_all_movies()
+        chunks = DocumentChunker(chunk_size=140, chunk_overlap=16).process_corpus(corpus)
+        return chunks, 5, 12, "auto"
     data_dir = next((p for k, p in tier_dirs.items() if k in tier_name), tier_dirs["Tier 2"])
     corpus = load_finance_corpus(data_dir)
+    if not corpus:
+        raise ValueError(f"No documents found for {tier_name} in {data_dir}")
     if "Tier 5" in tier_name:
         chunks = DocumentChunker(chunk_size=60, chunk_overlap=10).process_corpus(corpus)
         return chunks, 6, 8, "auto"
@@ -633,7 +709,14 @@ def _run_tree_build_once(chunks, max_lvl: int, target_ch: int, alpha_val: Any, s
     import torch
     from algorithms.algo3_hierarchical_abstract_tree import HierarchicalAbstractTreeBuilder
 
+    if summarizer == "llm" and len(chunks) > 150:
+        raise ValueError(
+            f"LLM (BART-large-cnn) is limited to <=150 chunks (Tier 1 or Tier 2) so builds don't stall; "
+            f"{len(chunks):,} chunks should use Hybrid or Extractive."
+        )
+
     emb = get_embedding_model(device)
+    summ = get_summarizer(summarizer, emb.device)
     emb._cache.clear()
     if device.startswith("cuda") and torch.cuda.is_available():
         _ = emb.encode(["warmup"], label="warmup")
@@ -648,6 +731,7 @@ def _run_tree_build_once(chunks, max_lvl: int, target_ch: int, alpha_val: Any, s
         alpha=alpha_val,
         max_cross_links=3,
         summarizer_mode=summarizer,
+        summarizer=summ,
         device=emb.device,
         verbose=False,
     )
@@ -675,12 +759,17 @@ def _run_tree_build_once(chunks, max_lvl: int, target_ch: int, alpha_val: Any, s
 def build_single(req: SingleBuildRequest) -> Dict[str, Any]:
     import torch
     dev = "cuda" if (req.device == "cuda" and torch.cuda.is_available()) else "cpu"
-    chunks, max_lvl, target_ch, alpha_override = _prepare_chunks_for_tier(req.tier)
-    alpha_val = req.alpha if alpha_override is None else alpha_override
-    res = _run_tree_build_once(chunks, max_lvl, target_ch, alpha_val, req.summarizer, dev)
-    res["chunks"] = len(chunks)
-    res["tier"] = req.tier
-    return res
+    try:
+        chunks, max_lvl, target_ch, alpha_override = _prepare_chunks_for_tier(req.tier)
+        alpha_val = req.alpha if alpha_override is None else alpha_override
+        res = _run_tree_build_once(chunks, max_lvl, target_ch, alpha_val, req.summarizer, dev)
+        res["chunks"] = len(chunks)
+        res["tier"] = req.tier
+        return res
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Build failed: {exc}")
 
 
 @app.get("/api/build/race")
@@ -695,29 +784,157 @@ def build_race_sse(
         return f"event: {event}\ndata: {json.dumps(data)}\n\n"
 
     def stream():
-        chunks, max_lvl, target_ch, alpha_override = _prepare_chunks_for_tier(tier)
-        alpha_val = alpha if alpha_override is None else alpha_override
-        yield sse_event("init", {"tier": tier, "chunks": len(chunks), "cuda_available": torch.cuda.is_available()})
+        try:
+            yield sse_event("init", {"tier": tier, "chunks": 0, "cuda_available": torch.cuda.is_available()})
+            chunks, max_lvl, target_ch, alpha_override = _prepare_chunks_for_tier(tier)
+            if len(chunks) > 25000:
+                raise ValueError(
+                    f"{tier} has {len(chunks):,} chunks; a live CPU baseline race would take 45+ minutes. "
+                    f"Use Tier 1–5 for CPU-vs-CUDA hardware races (IMDb's full 218,505-node index is already pre-built on CUDA)."
+                )
+            alpha_val = alpha if alpha_override is None else alpha_override
+            yield sse_event("init", {"tier": tier, "chunks": len(chunks), "cuda_available": torch.cuda.is_available()})
 
-        gpu_dev = "cuda" if torch.cuda.is_available() else "cpu"
-        yield sse_event("gpu_start", {"device": gpu_dev})
-        res_gpu = _run_tree_build_once(chunks, max_lvl, target_ch, alpha_val, summarizer, gpu_dev)
-        yield sse_event("gpu_done", res_gpu)
+            gpu_dev = "cuda" if torch.cuda.is_available() else "cpu"
+            yield sse_event("gpu_start", {"device": gpu_dev, "chunks": len(chunks)})
+            res_gpu = _run_tree_build_once(chunks, max_lvl, target_ch, alpha_val, summarizer, gpu_dev)
+            yield sse_event("gpu_done", res_gpu)
 
-        yield sse_event("cpu_start", {"device": "cpu"})
-        res_cpu = _run_tree_build_once(chunks, max_lvl, target_ch, alpha_val, summarizer, "cpu")
-        yield sse_event("cpu_done", res_cpu)
+            yield sse_event("cpu_start", {"device": "cpu", "chunks": len(chunks)})
+            res_cpu = _run_tree_build_once(chunks, max_lvl, target_ch, alpha_val, summarizer, "cpu")
+            yield sse_event("cpu_done", res_cpu)
 
-        gpu_wins = res_gpu["seconds"] <= res_cpu["seconds"]
-        speedup = round(res_cpu["seconds"] / max(res_gpu["seconds"], 1e-6), 1)
-        yield sse_event("complete", {
-            "winner": "gpu" if gpu_wins else "cpu",
-            "speedup": speedup,
-            "gpu": res_gpu,
-            "cpu": res_cpu,
-        })
+            gpu_wins = res_gpu["seconds"] <= res_cpu["seconds"]
+            speedup = round(res_cpu["seconds"] / max(res_gpu["seconds"], 1e-6), 1)
+            yield sse_event("complete", {
+                "winner": "gpu" if gpu_wins else "cpu",
+                "speedup": speedup,
+                "gpu": res_gpu,
+                "cpu": res_cpu,
+            })
+        except Exception as exc:
+            yield sse_event("build_error", {"error": str(exc)})
 
-    return StreamingResponse(stream(), media_type="text/event-stream")
+    return StreamingResponse(
+        stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.get("/api/llm/status")
+def llm_status() -> Dict[str, Any]:
+    from algorithms.llm_answer import PROVIDERS, available_providers
+    avail = available_providers()
+    return {
+        "available_providers": avail,
+        "has_env_key": len(avail) > 0,
+        "default_provider": avail[0] if avail else "groq",
+        "default_model": "openai/gpt-oss-20b",
+        "providers": {
+            k: {"label": v["label"], "models": v["prefer"]}
+            for k, v in PROVIDERS.items()
+        },
+    }
+
+
+@app.post("/api/llm/compare")
+def llm_compare(req: LLMCompareRequest) -> Dict[str, Any]:
+    if not req.query.strip():
+        raise HTTPException(status_code=400, detail="Query cannot be empty")
+
+    from algorithms.llm_answer import (
+        LLMClient,
+        LLMError,
+        build_messages,
+        build_sources,
+        cited,
+        normalize_citations,
+    )
+    from algorithms.retrieval1_hat_beam_traversal import HATBeamRetriever
+
+    try:
+        client = LLMClient(
+            provider=req.provider,
+            model=req.model or None,
+            api_key_override=req.api_key,
+        )
+    except (LLMError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    idx = get_tree_index(req.dataset)
+    retriever = HATBeamRetriever(
+        idx,
+        beam_width=req.beam_width,
+        diversity=req.diversity,
+        max_link=min(300, max(80, idx.n_leaves // 10)),
+    )
+
+    t_ret = time.perf_counter()
+    res = retriever.retrieve(req.query, k=req.k)
+    retrieve_ms = round((time.perf_counter() - t_ret) * 1000.0, 3)
+    sources = build_sources(idx, res)
+    rag_messages = build_messages(req.query, sources, mode="grounded", history=req.history_rag)
+
+    raw_system = (
+        "You are a helpful AI assistant. Answer the user's question directly and concisely "
+        "using your internal knowledge. Include specific dates, names, numbers, and factual details."
+    )
+    raw_messages = [{"role": "system", "content": raw_system}]
+    for turn in (req.history_raw or [])[-4:]:
+        raw_messages.append({"role": turn["role"], "content": turn["content"][:1500]})
+    raw_messages.append({"role": "user", "content": req.query})
+
+    def _call_raw():
+        return client.chat(raw_messages, temperature=0.2, max_tokens=700)
+
+    def _call_rag():
+        return client.chat(rag_messages, temperature=0.1, max_tokens=700)
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f_raw = pool.submit(_call_raw)
+            f_rag = pool.submit(_call_rag)
+            raw_reply = f_raw.result()
+            rag_reply = f_rag.result()
+    except LLMError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+    rag_text = normalize_citations(rag_reply["text"])
+    cited_nums = cited(rag_text, len(sources))
+
+    return {
+        "dataset": req.dataset,
+        "query": req.query,
+        "provider": client.provider,
+        "model": client.model,
+        "reasoning_effort": "low" if client.reasoning else "none",
+        "raw_llm": {
+            "answer": raw_reply["text"],
+            "seconds": round(float(raw_reply["seconds"]), 3),
+            "usage": raw_reply.get("usage", {}),
+        },
+        "hat_rag_llm": {
+            "answer": rag_text,
+            "cited": cited_nums,
+            "retrieve_ms": retrieve_ms,
+            "generate_seconds": round(float(rag_reply["seconds"]), 3),
+            "nodes_scored": res.nodes_scored,
+            "total_nodes": idx.n_nodes,
+            "usage": rag_reply.get("usage", {}),
+            "sources": [
+                {
+                    "n": s.n,
+                    "node_id": s.node_id,
+                    "title": s.title,
+                    "text": s.text,
+                    "score": round(float(s.score), 4),
+                    "doc": s.doc,
+                }
+                for s in sources
+            ],
+        },
+    }
 
 
 if WEB_DIR.exists():

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=6" />
 </head>
 <body>
   <div class="app-shell">
@@ -37,6 +37,7 @@
         <button class="nav-tab" data-tab="search" role="tab">Interactive Search</button>
         <button class="nav-tab" data-tab="benchmark" role="tab">4-Way Benchmark</button>
         <button class="nav-tab" data-tab="cuda" role="tab">CUDA Indexing &amp; Race</button>
+        <button class="nav-tab" data-tab="llm" role="tab">LLM Grounding</button>
         <button class="nav-tab" data-tab="corpus" role="tab">Corpus Explorer</button>
       </nav>
     </header>
@@ -333,6 +334,7 @@
                 <option value="Tier 3">Tier 3: FinanceBench (84 Filings)</option>
                 <option value="Tier 4">Tier 4: Enterprise S&amp;P 100 (62 Companies)</option>
                 <option value="Tier 5">Tier 5: Simple Wikipedia (1,200 Articles)</option>
+                <option value="IMDb">IMDb Movies (100,285 Films)</option>
                 <option value="Synthetic">Synthetic Scaled (64 Dossiers)</option>
               </select>
             </div>
@@ -393,9 +395,62 @@
 
         <div id="corpus-results" class="mt-24"></div>
       </section>
+
+      <!-- TAB 6: LLM Grounding (ChatGPT-Style Split Window) -->
+      <section id="tab-llm" class="tab-panel">
+        <div class="chat-shell">
+          <div class="chat-topbar">
+            <div class="chat-topbar-left">
+              <span class="chat-title">Side-by-Side Chat</span>
+              <span class="pill pill-muted mono" id="llm-dataset-pill">Sample</span>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="btn-clear-chat" type="button">New Chat</button>
+          </div>
+
+          <div class="chat-stage" id="llm-stage">
+            <!-- Empty state: centered prompt suggestions -->
+            <div class="chat-welcome" id="llm-welcome">
+              <h2>Compare Without RAG vs. With HAT-RAG</h2>
+              <p class="muted">One prompt runs simultaneously on raw model memory and on Algorithm 4 grounded evidence.</p>
+              <div class="chat-chip-grid" id="llm-suggestions"></div>
+            </div>
+
+            <!-- Active conversation: two equal halves -->
+            <div class="chat-split hidden" id="llm-split">
+              <div class="chat-pane">
+                <div class="chat-pane-head">
+                  <span class="chat-pane-title">Without RAG</span>
+                  <span class="badge-tag badge-warn">Parametric Memory</span>
+                </div>
+                <div class="chat-messages" id="chat-raw-list"></div>
+              </div>
+
+              <div class="chat-pane chat-pane-right">
+                <div class="chat-pane-head">
+                  <span class="chat-pane-title">With HAT-RAG</span>
+                  <span class="badge-tag badge-win">Algorithm 4 Grounded</span>
+                </div>
+                <div class="chat-messages" id="chat-rag-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chat-composer-wrap">
+            <form class="chat-pill" id="llm-chat-form">
+              <input type="text" id="llm-query" autocomplete="off" placeholder="Message without RAG &amp; with HAT-RAG..." />
+              <button class="chat-send-btn" id="btn-run-llm" type="submit" title="Send prompt" aria-label="Send">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="19" x2="12" y2="5"></line>
+                  <polyline points="5 12 12 5 19 12"></polyline>
+                </svg>
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
-  <script type="module" src="/static/app.js"></script>
+  <script type="module" src="/static/app.js?v=6"></script>
 </body>
 </html>

@@ -480,14 +480,17 @@ class SphericalKMeans:
         n = x.shape[0]
         k = max(1, min(self.n_clusters, n))
         rng = np.random.RandomState(self.seed)
-        centroids = self._kmeanspp_np(x, k, rng)
+        if k > 2000 and n * k > 20_000_000:
+            centroids = x[rng.choice(n, size=k, replace=False)].copy()
+        else:
+            centroids = self._kmeanspp_np(x, k, rng)
 
         if HAS_TORCH:
             labels, centroids, inertia, iters = self._fit_torch(x, centroids, k)
         else:
             labels, centroids, inertia, iters = self._fit_numpy(x, centroids, k)
 
-        cohesion = float(np.mean([float(x[i] @ centroids[labels[i]]) for i in range(n)])) if n else 0.0
+        cohesion = float(np.einsum("ij,ij->i", x, centroids[labels]).mean()) if n else 0.0
         return ClusterResult(
             labels=labels,
             centroids=centroids,
@@ -527,12 +530,24 @@ class SphericalKMeans:
         centroids = torch.as_tensor(centroids_np, device=dev)
         prev_score = None
         iters = 0
-        labels = torch.zeros(x.shape[0], dtype=torch.long, device=dev)
-        ones = torch.ones(x.shape[0], dtype=x.dtype, device=dev)
+        n = x.shape[0]
+        labels = torch.zeros(n, dtype=torch.long, device=dev)
+        best_sim = torch.zeros(n, dtype=x.dtype, device=dev)
+        ones = torch.ones(n, dtype=x.dtype, device=dev)
+        chunked = (n * k) > 25_000_000
+        block = max(512, 25_000_000 // max(1, k))
 
         for iters in range(1, self.max_iter + 1):
-            sims = x @ centroids.T                          # GPU matmul: assignment step
-            best_sim, labels = sims.max(dim=1)
+            if not chunked:
+                sims = x @ centroids.T
+                best_sim, labels = sims.max(dim=1)
+            else:
+                ct = centroids.T
+                for s in range(0, n, block):
+                    e = min(n, s + block)
+                    b_sim, b_lab = (x[s:e] @ ct).max(dim=1)
+                    best_sim[s:e] = b_sim
+                    labels[s:e] = b_lab
 
             # update step: mean of members, re-normalised back onto the sphere
             new_centroids = torch.zeros_like(centroids)
@@ -559,7 +574,15 @@ class SphericalKMeans:
                     break
                 prev_score = score
 
-        inertia = float((1.0 - (x @ centroids.T).max(dim=1).values).sum().item())
+        if not chunked:
+            inertia = float((1.0 - (x @ centroids.T).max(dim=1).values).sum().item())
+        else:
+            inertia_sum = 0.0
+            ct = centroids.T
+            for s in range(0, n, block):
+                e = min(n, s + block)
+                inertia_sum += float((1.0 - (x[s:e] @ ct).max(dim=1).values).sum().item())
+            inertia = inertia_sum
         return labels.cpu().numpy(), centroids.cpu().numpy().astype(np.float32), inertia, iters
 
 
@@ -609,7 +632,7 @@ class AbstractSummarizer:
             self._tokenizer = AutoTokenizer.from_pretrained(self.model_name, local_files_only=not strict)
             self._seq2seq = AutoModelForSeq2SeqLM.from_pretrained(self.model_name, local_files_only=not strict)
             if HAS_TORCH and self.device.startswith("cuda"):
-                self._seq2seq = self._seq2seq.to(self.device)
+                self._seq2seq = self._seq2seq.to(device=self.device, dtype=torch.float16)
             self._seq2seq.eval()
             self.mode = "llm"
         except Exception as exc:  # noqa: BLE001
@@ -703,7 +726,7 @@ class AbstractSummarizer:
                         attention_mask=inputs.get("attention_mask"),
                         max_length=max_len,
                         min_length=min_len,
-                        num_beams=4 if self.device.startswith("cuda") else 1,
+                        num_beams=1,
                         do_sample=False,
                     )
                 body = self._tokenizer.decode(summary_ids[0], skip_special_tokens=True).strip()
@@ -871,6 +894,7 @@ class HierarchicalAbstractTreeBuilder:
         collapse_singletons: bool = True,
         summarizer_mode: str = "auto",
         summarizer_model: str = DEFAULT_SUMMARIZER_MODEL,
+        summarizer: Optional[AbstractSummarizer] = None,
         embedding_model: str = DEFAULT_MODEL,
         device: str = "auto",
         seed: int = 42,
@@ -895,7 +919,7 @@ class HierarchicalAbstractTreeBuilder:
         self.embedder = embedder or DenseEmbeddingModel(
             model_name=embedding_model, device=device, verbose=verbose
         )
-        self.summarizer = AbstractSummarizer(
+        self.summarizer = summarizer or AbstractSummarizer(
             mode=summarizer_mode, model_name=summarizer_model, device=device, verbose=verbose
         )
 
@@ -1116,20 +1140,42 @@ class HierarchicalAbstractTreeBuilder:
         top_val = np.empty((n, m), dtype=np.float32)
         total = total_sq = 0.0
         count = 0
-        for start in range(0, n, block):
-            stop = min(n, start + block)
-            sim = matrix[start:stop] @ matrix.T
-            rows = np.arange(stop - start)
-            sim[rows, start + rows] = -1.0
-            off = sim[sim > -1.0].astype(np.float64)
-            total += off.sum()
-            total_sq += (off * off).sum()
-            count += off.size
-            part = np.argpartition(-sim, m - 1, axis=1)[:, :m]
-            vals = np.take_along_axis(sim, part, axis=1)
-            order = np.argsort(-vals, axis=1)
-            top_idx[start:stop] = np.take_along_axis(part, order, axis=1)
-            top_val[start:stop] = np.take_along_axis(vals, order, axis=1)
+        use_gpu = (
+            HAS_TORCH
+            and getattr(self, "device", "cpu").startswith("cuda")
+            and getattr(self.embedder, "device", "cpu").startswith("cuda")
+        )
+        if use_gpu:
+            blk = min(block, 1024) if n > 50000 else block
+            ta = torch.as_tensor(matrix, device=self.device, dtype=torch.float32)
+            for start in range(0, n, blk):
+                stop = min(n, start + blk)
+                sim_b = ta[start:stop] @ ta.T
+                rows = torch.arange(stop - start, device=ta.device)
+                sim_b[rows, start + rows] = -1.0
+                if isinstance(self.alpha, str):
+                    diag_cnt = stop - start
+                    total += float(sim_b.sum().item()) + diag_cnt
+                    total_sq += float((sim_b * sim_b).sum().item()) - diag_cnt
+                    count += sim_b.numel() - diag_cnt
+                vals_t, idx_t = torch.topk(sim_b, k=m, dim=1)
+                top_val[start:stop] = vals_t.cpu().numpy()
+                top_idx[start:stop] = idx_t.cpu().numpy()
+        else:
+            for start in range(0, n, block):
+                stop = min(n, start + block)
+                sim = matrix[start:stop] @ matrix.T
+                rows = np.arange(stop - start)
+                sim[rows, start + rows] = -1.0
+                off = sim[sim > -1.0].astype(np.float64)
+                total += off.sum()
+                total_sq += (off * off).sum()
+                count += off.size
+                part = np.argpartition(-sim, m - 1, axis=1)[:, :m]
+                vals = np.take_along_axis(sim, part, axis=1)
+                order = np.argsort(-vals, axis=1)
+                top_idx[start:stop] = np.take_along_axis(part, order, axis=1)
+                top_val[start:stop] = np.take_along_axis(vals, order, axis=1)
 
         if isinstance(self.alpha, str):
             mean = total / max(1, count)

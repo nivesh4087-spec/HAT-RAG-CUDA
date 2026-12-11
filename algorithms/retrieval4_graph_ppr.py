@@ -87,19 +87,43 @@ class GraphPPRRetriever:
         ent_pairs = int(((np.asarray(self.B.sum(axis=0)).ravel() ** 2 - np.asarray(self.B.sum(axis=0)).ravel()) / 2).sum())
         # semantic edges: top-m neighbours above tau, found in row blocks
         E = self.E_leaves = np.ascontiguousarray(index.E[self.leaves])
-        for start in range(0, n, 2048):
-            sim = E[start:start + 2048] @ E.T
-            rows = np.arange(sim.shape[0])
-            sim[rows, start + rows] = -1.0
-            m = min(top_m, n - 1)
-            if m <= 0:
-                break
-            part = np.argpartition(-sim, m - 1, axis=1)[:, :m]
-            for r, nbrs in enumerate(part):
-                a = start + r
-                for b in nbrs[np.argsort(-sim[r, nbrs])]:
-                    if sim[r, b] >= tau:
-                        add(a, int(b), w_semantic * float(sim[r, b]))
+        m = min(top_m, n - 1)
+        if m > 0:
+            use_cuda_ppr = False
+            try:
+                import torch
+                use_cuda_ppr = n > 2048 and torch.cuda.is_available()
+            except ImportError:
+                torch = None
+
+            if use_cuda_ppr:
+                blk = 1024 if n > 50000 else 2048
+                ta = torch.as_tensor(E, device="cuda", dtype=torch.float32)
+                for start in range(0, n, blk):
+                    stop = min(n, start + blk)
+                    sim_g = ta[start:stop] @ ta.T
+                    rows_g = torch.arange(stop - start, device="cuda")
+                    sim_g[rows_g, start + rows_g] = -1.0
+                    vals_t, idx_t = torch.topk(sim_g, k=m, dim=1)
+                    vals_np = vals_t.cpu().numpy()
+                    idx_np = idx_t.cpu().numpy()
+                    for r in range(stop - start):
+                        a = start + r
+                        for c_pos in range(m):
+                            sc = float(vals_np[r, c_pos])
+                            if sc >= tau:
+                                add(a, int(idx_np[r, c_pos]), w_semantic * sc)
+            else:
+                for start in range(0, n, 2048):
+                    sim = E[start:start + 2048] @ E.T
+                    rows = np.arange(sim.shape[0])
+                    sim[rows, start + rows] = -1.0
+                    part = np.argpartition(-sim, m - 1, axis=1)[:, :m]
+                    for r, nbrs in enumerate(part):
+                        a = start + r
+                        for b in nbrs[np.argsort(-sim[r, nbrs])]:
+                            if sim[r, b] >= tau:
+                                add(a, int(b), w_semantic * float(sim[r, b]))
         # reading-order edges inside one filing
         for i in self.leaves:
             for j in index.sequence[int(i)]:

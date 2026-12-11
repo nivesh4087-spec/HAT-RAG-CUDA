@@ -6,6 +6,7 @@ const state = {
   selectedNodeId: null,
   showAlpha: true,
   viewBox: { x: 0, y: 0, w: 960, h: 540 },
+  chatTurns: [],
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -18,6 +19,10 @@ function esc(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function loadingBanner(text) {
+  return `<div class="loading-banner"><span class="spinner" aria-hidden="true"></span><span>${esc(text)}</span></div>`;
 }
 
 async function apiGet(url) {
@@ -113,6 +118,11 @@ function bindControls() {
   $("#btn-run-race").addEventListener("click", runHardwareRace);
   $("#btn-run-cuda-only").addEventListener("click", () => runSingleBuild("cuda"));
   $("#btn-run-cpu-only").addEventListener("click", () => runSingleBuild("cpu"));
+  $("#llm-chat-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    runLlmComparison();
+  });
+  $("#btn-clear-chat").addEventListener("click", clearLlmChat);
   $("#btn-corpus-filter").addEventListener("click", loadCorpusNodes);
   $("#corpus-search").addEventListener("keydown", (e) => {
     if (e.key === "Enter") loadCorpusNodes();
@@ -128,27 +138,29 @@ async function onDatasetChange(datasetKey) {
   const cfg = state.datasets.find((d) => d.key === datasetKey);
   syncPresetSelects(cfg ? cfg.sample_questions : []);
 
-  const [summary, anatomy] = await Promise.all([
-    apiGet(`/api/tree/summary?dataset=${encodeURIComponent(datasetKey)}`),
-    apiGet(`/api/tree/anatomy?dataset=${encodeURIComponent(datasetKey)}&max_nodes=120`),
-  ]);
+  try {
+    const summary = await apiGet(`/api/tree/summary?dataset=${encodeURIComponent(datasetKey)}`);
+    const anatomy = await apiGet(`/api/tree/anatomy?dataset=${encodeURIComponent(datasetKey)}&max_nodes=120`);
 
-  state.summary = summary;
-  state.anatomy = anatomy;
-  $("#pill-nodes").textContent = `${summary.n_nodes.toLocaleString()} nodes · ${summary.load_seconds}s load`;
+    state.summary = summary;
+    state.anatomy = anatomy;
+    $("#pill-nodes").textContent = `${summary.n_nodes.toLocaleString()} nodes · ${summary.load_seconds}s load`;
 
-  renderAnatomyKpis(summary, anatomy);
-  renderTreeSvg();
-  populateSampleDocs(anatomy.sample_docs);
+    renderAnatomyKpis(summary, anatomy);
+    renderTreeSvg();
+    populateSampleDocs(anatomy.sample_docs);
 
-  // Inspect ROOT node by default
-  const root = anatomy.nodes.find((n) => n.node_id === "ROOT") || anatomy.nodes[0];
-  if (root) selectNode(root.node_id);
+    // Inspect ROOT node by default
+    const root = anatomy.nodes.find((n) => n.node_id === "ROOT") || anatomy.nodes[0];
+    if (root) selectNode(root.node_id);
 
-  // Refresh corpus tab if active
-  $("#corpus-results").dataset.loaded = "";
-  if ($("#tab-corpus").classList.contains("active")) {
-    loadCorpusNodes();
+    // Refresh corpus tab if active
+    $("#corpus-results").dataset.loaded = "";
+    if ($("#tab-corpus").classList.contains("active")) {
+      loadCorpusNodes();
+    }
+  } catch (err) {
+    $("#pill-nodes").textContent = `Load error: ${err.message}`;
   }
 }
 
@@ -160,6 +172,18 @@ function syncPresetSelects(questions) {
   if (questions.length > 0) {
     $("#search-query").value = questions[0];
     $("#bench-query").value = questions[0];
+  }
+  const cfg = state.datasets.find((d) => d.key === state.activeDataset);
+  const pill = $("#llm-dataset-pill");
+  if (pill && cfg) pill.textContent = cfg.short_title || cfg.title;
+  const sug = $("#llm-suggestions");
+  if (sug) {
+    sug.innerHTML = questions.slice(0, 4).map((q) =>
+      `<button type="button" class="chat-chip" data-prompt="${esc(q)}">${esc(q)}</button>`
+    ).join("");
+    sug.querySelectorAll(".chat-chip").forEach((btn) => {
+      btn.addEventListener("click", () => runLlmComparison(btn.dataset.prompt));
+    });
   }
 }
 
@@ -390,7 +414,7 @@ async function selectNode(nodeId) {
 
   const metaLines = [
     node.doc_id ? `doc_id: ${node.doc_id}` : null,
-    node.source_docs?.length ? `source_docs (${node.source_docs.length}): ${node.source_docs.slice(0, 6).join(", ")}${node.source_docs.length > 6 ? "..." : ""}` : null,
+    node.source_docs?.length ? `source_docs (${(node.source_doc_count ?? node.source_docs.length).toLocaleString()}): ${node.source_docs.slice(0, 6).join(", ")}${(node.source_doc_count ?? node.source_docs.length) > 6 ? "..." : ""}` : null,
     node.metadata?.section ? `section: ${node.metadata.section}` : null,
     node.metadata?.summary_method ? `summary_method: ${node.metadata.summary_method}` : null,
     node.metadata?.cluster_cohesion !== undefined ? `cluster_cohesion: ${node.metadata.cluster_cohesion}` : null,
@@ -483,8 +507,11 @@ async function runInteractiveSearch() {
   if (!query) return;
 
   const btn = $("#btn-run-search");
+  const origLabel = btn.textContent;
   btn.disabled = true;
+  btn.textContent = "Searching...";
   $("#search-status").textContent = "Running search...";
+  $("#search-output").innerHTML = loadingBanner("Running retrieval across active knowledge tree...");
 
   try {
     const data = await apiPost("/api/search", {
@@ -575,6 +602,7 @@ async function runInteractiveSearch() {
     $("#search-output").innerHTML = `<div class="banner">${esc(err.message)}</div>`;
   } finally {
     btn.disabled = false;
+    btn.textContent = origLabel;
   }
 }
 
@@ -585,7 +613,10 @@ async function runCompareBenchmark() {
   const query = $("#bench-query").value.trim();
   if (!query) return;
   const btn = $("#btn-run-bench");
+  const origLabel = btn.textContent;
   btn.disabled = true;
+  btn.textContent = "Running Benchmark...";
+  $("#bench-output").innerHTML = loadingBanner("Running 4-Way Benchmark (HAT-RAG vs. Flat Dense vs. RAPTOR vs. Entity Graph PPR)...");
 
   try {
     const data = await apiPost("/api/benchmark/compare", {
@@ -637,12 +668,16 @@ async function runCompareBenchmark() {
     $("#bench-output").innerHTML = `<div class="banner">${esc(err.message)}</div>`;
   } finally {
     btn.disabled = false;
+    btn.textContent = origLabel;
   }
 }
 
 async function runBatchBenchmark() {
   const btn = $("#btn-run-batch");
+  const origLabel = btn.textContent;
   btn.disabled = true;
+  btn.textContent = "Running...";
+  $("#batch-output").innerHTML = loadingBanner("Benchmarking Host CPU vs. NVIDIA CUDA batch GEMM...");
   try {
     const data = await apiPost("/api/benchmark/batch", {
       dataset: state.activeDataset,
@@ -655,32 +690,36 @@ async function runBatchBenchmark() {
         <div class="kpi-box"><div class="kpi-label">CUDA Speedup</div><div class="kpi-val mono win-text">${data.speedup !== null ? `${data.speedup}x faster` : "CPU only"}</div></div>
       </div>
     `;
+  } catch (err) {
+    $("#batch-output").innerHTML = `<div class="banner">${esc(err.message)}</div>`;
   } finally {
     btn.disabled = false;
+    btn.textContent = origLabel;
   }
 }
 
 // ---------------------------------------------------------------------------
 // Tab 4: CUDA Indexing & Live SSE Hardware Race
 // ---------------------------------------------------------------------------
-function renderRaceCards({ gpuState, cpuState, summaryText = "" }) {
-  const renderCard = (title, s, accentClass) => `
+function renderRaceCards({ gpuState, cpuState, summaryText = "", errorText = "" }) {
+  const renderCard = (idPrefix, title, s, accentClass) => `
     <div class="race-card ${s.winner ? "winner" : ""}">
       <div class="algo-card-head">
         <h3>${esc(title)}</h3>
         <span class="pill ${s.winner ? "pill-win" : "pill-muted"}">${esc(s.badge)}</span>
       </div>
-      <div class="race-time mono ${accentClass}">${esc(s.timeText)}</div>
+      <div id="${idPrefix}-time" class="race-time mono ${accentClass}">${esc(s.timeText)}</div>
       <div class="small muted">${esc(s.detail)}</div>
     </div>
   `;
 
   $("#race-output").innerHTML = `
     <div class="grid-2">
-      ${renderCard("NVIDIA CUDA GPU", gpuState, "accent-text")}
-      ${renderCard("Host CPU Vector", cpuState, "")}
+      ${renderCard("race-gpu", "NVIDIA CUDA GPU", gpuState, "accent-text")}
+      ${renderCard("race-cpu", "Host CPU Vector", cpuState, "")}
     </div>
     ${summaryText ? `<div class="banner banner-win mt-16">${summaryText}</div>` : ""}
+    ${errorText ? `<div class="banner mt-16" style="border-color: rgba(245,158,11,0.5); color:#fbbf24;">${esc(errorText)}</div>` : ""}
   `;
 }
 
@@ -705,24 +744,37 @@ function runHardwareRace() {
   let timerId = null;
   let activeStart = null;
   let activeTarget = null;
+  let activeTimeId = null;
+  let finishedCleanly = false;
 
-  const startTicker = (targetState) => {
+  const startTicker = (targetState, timeElId) => {
     clearInterval(timerId);
     activeStart = performance.now();
     activeTarget = targetState;
+    activeTimeId = timeElId;
     timerId = setInterval(() => {
       activeTarget.timeText = `${((performance.now() - activeStart) / 1000).toFixed(2)}s`;
-      renderRaceCards({ gpuState, cpuState });
+      const el = $(`#${activeTimeId}`);
+      if (el) el.textContent = activeTarget.timeText;
     }, 80);
   };
 
   const url = `/api/build/race?tier=${encodeURIComponent(tier)}&summarizer=${encodeURIComponent(summarizer)}&alpha=${encodeURIComponent(alpha)}`;
   const es = new EventSource(url);
 
+  es.addEventListener("init", (ev) => {
+    const d = JSON.parse(ev.data);
+    if (d.chunks > 0) {
+      gpuState.detail = `Chunked ${d.chunks.toLocaleString()} leaves · warming CUDA embedder...`;
+      renderRaceCards({ gpuState, cpuState });
+    }
+  });
+
   es.addEventListener("gpu_start", () => {
     gpuState.badge = "Running on CUDA";
     gpuState.detail = "Batch transformer embedding + Tensor Core k-means & topk alpha-links...";
-    startTicker(gpuState);
+    renderRaceCards({ gpuState, cpuState });
+    startTicker(gpuState, "race-gpu-time");
   });
 
   es.addEventListener("gpu_done", (ev) => {
@@ -737,7 +789,8 @@ function runHardwareRace() {
   es.addEventListener("cpu_start", () => {
     cpuState.badge = "Running on CPU";
     cpuState.detail = "Executing Host CPU transformer batches and vector clustering...";
-    startTicker(cpuState);
+    renderRaceCards({ gpuState, cpuState });
+    startTicker(cpuState, "race-cpu-time");
   });
 
   es.addEventListener("cpu_done", (ev) => {
@@ -749,7 +802,19 @@ function runHardwareRace() {
     renderRaceCards({ gpuState, cpuState });
   });
 
+  es.addEventListener("build_error", (ev) => {
+    finishedCleanly = true;
+    clearInterval(timerId);
+    es.close();
+    setBuildButtonsDisabled(false);
+    const d = JSON.parse(ev.data);
+    gpuState.badge = gpuState.badge === "Completed" ? "Completed" : "Stopped";
+    cpuState.badge = cpuState.badge === "Completed" ? "Completed" : "Stopped";
+    renderRaceCards({ gpuState, cpuState, errorText: d.error || "Build race failed." });
+  });
+
   es.addEventListener("complete", (ev) => {
+    finishedCleanly = true;
     clearInterval(timerId);
     es.close();
     setBuildButtonsDisabled(false);
@@ -766,9 +831,15 @@ function runHardwareRace() {
   });
 
   es.onerror = () => {
+    if (finishedCleanly) return;
     clearInterval(timerId);
     es.close();
     setBuildButtonsDisabled(false);
+    renderRaceCards({
+      gpuState,
+      cpuState,
+      errorText: "Hardware race stream disconnected unexpectedly. Check server logs or try Hybrid/Extractive mode.",
+    });
   };
 }
 
@@ -801,6 +872,7 @@ async function runSingleBuild(device) {
 async function loadCorpusNodes() {
   const search = $("#corpus-search").value.trim();
   const lvl = $("#corpus-level").value;
+  $("#corpus-results").innerHTML = loadingBanner("Filtering tree nodes...");
   const params = new URLSearchParams({ dataset: state.activeDataset, limit: "60" });
   if (search) params.set("search", search);
   if (lvl !== "") params.set("level", lvl);
@@ -833,6 +905,170 @@ async function loadCorpusNodes() {
       await selectNode(el.dataset.inspect);
     });
   });
+}
+
+// ---------------------------------------------------------------------------
+// Tab 6: LLM Grounding Check (ChatGPT-style Split Window)
+// ---------------------------------------------------------------------------
+function renderInlineMd(s) {
+  let out = esc(s);
+  out = out.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  out = out.replace(/\*([^*]+?)\*/g, "<em>$1</em>");
+  out = out.replace(/`([^`]+?)`/g, '<code class="mono">$1</code>');
+  out = out.replace(/\[(\d{1,2})\]/g, '<span class="cite-chip">[$1]</span>');
+  return out;
+}
+
+function renderMarkdown(text) {
+  const lines = String(text || "").replace(/\r\n/g, "\n").split("\n");
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i].trim();
+    if (!line) { i++; continue; }
+
+    // Markdown table
+    if (line.startsWith("|") && i + 1 < lines.length && /^\|[\s:|-]+\|?$/.test(lines[i + 1].trim())) {
+      const parseRow = (r) => r.replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+      const headers = parseRow(line);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) {
+        rows.push(parseRow(lines[i].trim()));
+        i++;
+      }
+      out.push(`<table><thead><tr>${headers.map((h) => `<th>${renderInlineMd(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${renderInlineMd(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
+      continue;
+    }
+
+    // Bullet list
+    if (/^[-*]\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+        items.push(`<li>${renderInlineMd(lines[i].trim().replace(/^[-*]\s+/, ""))}</li>`);
+        i++;
+      }
+      out.push(`<ul>${items.join("")}</ul>`);
+      continue;
+    }
+
+    // Headings
+    if (/^#{1,4}\s+/.test(line)) {
+      out.push(`<h4>${renderInlineMd(line.replace(/^#{1,4}\s+/, ""))}</h4>`);
+      i++;
+      continue;
+    }
+
+    out.push(`<p>${renderInlineMd(line)}</p>`);
+    i++;
+  }
+  return out.join("");
+}
+
+function clearLlmChat() {
+  state.chatTurns = [];
+  renderLlmChat();
+}
+
+function renderLlmChat() {
+  const hasTurns = state.chatTurns.length > 0;
+  $("#llm-welcome").classList.toggle("hidden", hasTurns);
+  $("#llm-split").classList.toggle("hidden", !hasTurns);
+  if (!hasTurns) return;
+
+  const rawHtml = [];
+  const ragHtml = [];
+
+  for (const t of state.chatTurns) {
+    rawHtml.push(`<div class="chat-msg-user">${esc(t.query)}</div>`);
+    ragHtml.push(`<div class="chat-msg-user">${esc(t.query)}</div>`);
+
+    if (t.pending) {
+      rawHtml.push(`<div class="chat-msg-assistant muted">Thinking...</div>`);
+      ragHtml.push(`<div class="chat-msg-assistant muted">Retrieving HAT-RAG evidence &amp; generating...</div>`);
+      continue;
+    }
+
+    if (t.error) {
+      rawHtml.push(`<div class="chat-msg-assistant" style="color:#fbbf24;">${esc(t.error)}</div>`);
+      ragHtml.push(`<div class="chat-msg-assistant" style="color:#fbbf24;">${esc(t.error)}</div>`);
+      continue;
+    }
+
+    rawHtml.push(`
+      <div class="chat-msg-assistant">
+        <div class="chat-md">${renderMarkdown(t.raw.answer)}</div>
+        <div class="chat-msg-meta">${t.raw.seconds.toFixed(2)}s · 0 sources</div>
+      </div>
+    `);
+
+    const sourcesList = (t.rag.sources || []).map((s) => `
+      <div class="chat-source-item">
+        <div><span class="cite-chip">[${s.n}]</span> <strong>${esc(s.title)}</strong> <span class="muted mono">(${s.score.toFixed(3)})</span></div>
+        <div class="muted" style="margin-top:4px;">${esc(s.text)}</div>
+      </div>
+    `).join("");
+
+    ragHtml.push(`
+      <div class="chat-msg-assistant">
+        <div class="chat-md">${renderMarkdown(t.rag.answer)}</div>
+        <div class="chat-msg-meta">Retrieval ${t.rag.retrieve_ms.toFixed(2)}ms · Gen ${t.rag.generate_seconds.toFixed(2)}s · ${(t.rag.sources || []).length} sources</div>
+        ${sourcesList ? `<details class="chat-sources-details"><summary>View ${(t.rag.sources || []).length} retrieved sources</summary>${sourcesList}</details>` : ""}
+      </div>
+    `);
+  }
+
+  const rawEl = $("#chat-raw-list");
+  const ragEl = $("#chat-rag-list");
+  rawEl.innerHTML = rawHtml.join("");
+  ragEl.innerHTML = ragHtml.join("");
+  rawEl.scrollTop = rawEl.scrollHeight;
+  ragEl.scrollTop = ragEl.scrollHeight;
+}
+
+async function runLlmComparison(promptOverride = null) {
+  const input = $("#llm-query");
+  const query = (promptOverride !== null ? promptOverride : input.value).trim();
+  if (!query) return;
+
+  input.value = "";
+  const btn = $("#btn-run-llm");
+  btn.disabled = true;
+
+  const historyRaw = [];
+  const historyRag = [];
+  for (const t of state.chatTurns) {
+    if (!t.pending && !t.error && t.raw && t.rag) {
+      historyRaw.push({ role: "user", content: t.query }, { role: "assistant", content: t.raw.answer });
+      historyRag.push({ role: "user", content: t.query }, { role: "assistant", content: t.rag.answer });
+    }
+  }
+
+  const turn = { query, pending: true, raw: null, rag: null, error: null };
+  state.chatTurns.push(turn);
+  renderLlmChat();
+
+  try {
+    const data = await apiPost("/api/llm/compare", {
+      dataset: state.activeDataset,
+      query,
+      provider: "groq",
+      model: "openai/gpt-oss-20b",
+      k: 6,
+      history_raw: historyRaw,
+      history_rag: historyRag,
+    });
+    turn.pending = false;
+    turn.raw = data.raw_llm;
+    turn.rag = data.hat_rag_llm;
+  } catch (err) {
+    turn.pending = false;
+    turn.error = err.message;
+  } finally {
+    btn.disabled = false;
+    renderLlmChat();
+    input.focus();
+  }
 }
 
 init().catch((err) => {

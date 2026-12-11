@@ -105,12 +105,13 @@ _MODEL_CACHE: Dict[str, List[str]] = {}
 class LLMClient:
     """One provider + model. chat() returns text; stream() yields text deltas."""
 
-    def __init__(self, provider: str = "groq", model: Optional[str] = None, timeout: float = 60.0):
+    def __init__(self, provider: str = "groq", model: Optional[str] = None, timeout: float = 60.0,
+                 api_key_override: Optional[str] = None):
         if provider not in PROVIDERS:
             raise ValueError(f"unknown provider {provider!r}")
         self.provider = provider
         self.cfg = PROVIDERS[provider]
-        self.key = api_key(provider)
+        self.key = (api_key_override or "").strip() or api_key(provider)
         if not self.key:
             raise LLMError(f"No API key for {self.cfg['label']}: set {' or '.join(self.cfg['keys'])} in .env")
         self.timeout = timeout
