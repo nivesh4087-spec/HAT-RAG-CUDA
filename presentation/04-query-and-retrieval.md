@@ -10,19 +10,19 @@ MiniLM turns the question into 384 numbers, just as it did for the saved passage
 
 ## Algorithm 4 in five steps
 
-| Step | What the current default retriever does |
-|---|---|
-| 1. Descend | Start at the top of the tree. Open the next groups, collect passages reached, and consider summaries linked across branches. The **beam width** $\beta$ limits how many summaries we follow at once. If there are already few enough, the search follows them without scoring them first. It tracks which items it has visited. |
-| 2. Link entities | Look up names in the question, such as Tesla, and add matching passages, even from a branch we skipped. With `max_link` set, a very long list can only mark passages already found. |
-| 3. Expand | For the best $k$ passages by similarity so far, check their direct neighbors. Those may be passages connected by alpha links or the next or previous passages in a report. |
-| 4. Propagate | Use **personalized PageRank** to reorder the passages. Start from strong matches and give some credit to other useful passages linked to them. The graph here is the set of passages found so far and the connections between them. |
-| 5. Select | Pick the final $k$ passages one at a time. A promising passage from a report we have yet to use can get a bonus. This is called a **diversity bonus** because it helps useful evidence from more than one report make the cut. |
+1. **Choose which groups to open.** Start at the top of the tree. Compare a group's summary with the question if we need to choose between groups. In the demo, at one step we had five summaries to choose from. We followed the three best matches. That limit of three is the **beam width** $\beta$.
+2. **Look up names from the question.** A useful passage could be in a group we skipped. The search also checks its lookup list for “Tesla.” In the demo, that list helped us recover one passage we hadn't reached yet.
+3. **Check close neighbors.** For the best $k$ passages by similarity so far, look at the next or previous passage in the report and follow any alpha shortcuts. These shortcuts added two more passages in the demo.
+4. **Reorder the passages we found.** A passage can be useful because it is linked to a strong match, even if it has fewer words in common with the question. **Personalized PageRank** uses those links to adjust the order. It ran on 16 passages in the demo.
+5. **Pick the final passages.** With `k = 5`, the search returns up to five passages for the answer. A useful passage from a report we haven't used can get a **diversity bonus**. Tesla's warranty passage, `TSLA#c4`, came first in the demo. [Verified trace](05-generation-and-demo.md#verified-cli-trace-on-the-shipped-finance-tree)
+
+**If asked about the limits.** The search tracks items it has already visited. If the number of summaries already fits the beam, it follows them without scoring them first. With `max_link` set, very long name lists can mark passages already found without pulling in every passage on the list. [Search implementation](../algorithms/retrieval1_hat_beam_traversal.py)
 
 `PAPER_SPEC` lets us test the earlier version. It ranks by cosine similarity, follows alpha links, and gives the same bonus to any new source document. It skips the entity lookup and the step that adds adjacent passages. [Search steps and `PAPER_SPEC`](../algorithms/retrieval1_hat_beam_traversal.py)
 
 ## PageRank here
 
-Say one passage directly discusses Tesla warranty reserves, and a linked passage explains how Tesla estimates repair costs. The second passage might use different words from the question. PageRank can move it up because it is connected to useful evidence. Connections come from alpha links, nearby passages in the same report, and shared names or terms.
+Say one passage is a strong match for “warranty reserves,” and it links to another passage about repair costs. PageRank gives starting points to strong similarity matches and passages matched by name. Then it passes some score along the links. A few rounds of this can move the repair-cost passage higher. It is called **personalized** because the starting scores depend on the current question. It can only reorder passages that search has already found.
 
 ### If asked how it works in the code
 

@@ -1,10 +1,10 @@
 # 7. Technical review questions
 
-Start with what the step does. Use the term or formula once the examiner knows what it refers to. The linked sections give you more detail if they ask.
+For a first practice run, answer these four questions aloud. What does MiniLM do? Why build the tree? How did we find the Tesla passage? What did the benchmark show? Then use the other questions to practise follow-ups.
 
 ## Encoder and input representation
 
-**What runs inside the dense encoder?** MiniLM splits the text into words and word pieces, then lets each piece use the words around it to understand the context. It averages what it learned into one list of 384 numbers. The names for those steps are **WordPiece tokenization**, **self-attention**, and **masked mean pooling**. It then uses **L2 normalization** to make the list have length one. [Encoder steps](02-dense-encoder.md)
+**What runs inside the dense encoder?** First, MiniLM splits `warranty` into pieces such as `warrant` and `##y`. That's **tokenization**. Then each piece uses clues from the other words. That's **self-attention**. Next, the model averages the number lists for those pieces into one 384-number list. That's **pooling**. Finally, it rescales the list to length one so we can compare its direction with other lists. That's **normalization**. [Encoder steps](02-dense-encoder.md)
 
 **What are Q, K, and V?** A token's **query** is what information it is looking for. A **key** is what other tokens compare against to find a match. A **value** is the information that gets passed along. The model compares queries to keys with dot products. Softmax turns the scores into weights for mixing the values. These queries belong to individual tokens. The search query is the whole question. [Attention equation](02-dense-encoder.md#inside-one-transformer-layer)
 
@@ -19,6 +19,8 @@ Start with what the step does. Use the term or formula once the examiner knows w
 **How do we check which encoder ran?** Read `backend=...` in the terminal and `embedding_model.backend` in the saved tree. The finance demo tree and its command-line search both use MiniLM. If the tree was made with the hashing backup, use the same backup for the question or rebuild the tree. [Compatibility notes](02-dense-encoder.md#batching-fallback-and-model-compatibility)
 
 ## Construction and ranking
+
+**Why build a tree at all?** A full scan compares the question with every passage. In the tree we first compare it with summaries of groups, then follow groups that look helpful. For the Tesla question, we also look up “Tesla” and check shortcuts. In the demo those two steps found three more passages altogether. [Verified trace](05-generation-and-demo.md#verified-cli-trace-on-the-shipped-finance-tree)
 
 **How do we choose how many groups to make?** Divide the number of items by the target number per group and round up. Spherical k-means assigns items to their closest group centers and updates those centers. We repeat the grouping on the next level until we reach the top or hit the level limit. The builder can add a root to join any remaining groups. [Construction steps](03-tree-construction.md)
 

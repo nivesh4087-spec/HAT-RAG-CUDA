@@ -1,6 +1,6 @@
 # 3. From embeddings to a hierarchical abstract tree
 
-> Imagine grouping report passages by topic. Each group gets a short summary, and groups with similar summaries can be put together again. A search can start with the summaries and open the groups that look most useful.
+> The tree works like a table of contents we build from the text. If several passages discuss repair costs, we can group them and write one short summary for the group. A question about warranty costs can then lead us to that group and the passages inside it.
 
 ## Inputs and outputs
 
@@ -23,6 +23,8 @@ Solid lines show which group a passage belongs to. The dashed line shows an **al
 
 **Spherical k-means** groups items whose embeddings point in similar directions. Start with a few group centers, send each item to its closest center, then move each center to the average of its group's members. Repeat until the grouping settles or the step limit is reached.
 
+**Example.** Imagine we have a group about repair costs and one about sales. A passage about warranty claims scores `0.8` against the first group's center and `0.3` against the second. It joins the repair-cost group. We then update the center to reflect all the passages now in that group. These are example topics and scores. In the actual build, the algorithm starts with embeddings and forms groups based on their similarity.
+
 ### If asked for the algorithm details
 
 1. **Choose how many groups to make.** With $n$ items, start with $k = \lceil n/\text{target\_children}\rceil$. This is the item count divided by the target group size, rounded up. Groups can end up different sizes. The code can reduce the group count near the top to reach a single root.
@@ -42,7 +44,7 @@ Solid lines show which group a passage belongs to. The dashed line shows an **al
 | `llm` | Ask a local BART model, usually `facebook/bart-large-cnn`, to write a summary in its own words. The technical name is **abstractive summarization**. The input has a size limit. BART keeps one possible output at a time on CPU and four on CUDA, and the builder can fall back to sentence selection if generation fails. |
 | `auto` | Try the locally cached summary model first. Use sentence selection if the model fails to load. |
 
-The **centroid**, or group center, helps form the group and can help pick summary sentences. The **parent embedding** comes from running MiniLM on the finished summary. This gives search numbers for the exact summary stored at that point in the tree. [Summarizer and `_build_level()`](../algorithms/algo3_hierarchical_abstract_tree.py)
+The **centroid** is the average direction of the current group. It helps decide which passages belong together. After the group is formed, we save a summary for it and put that summary through MiniLM. The resulting **parent embedding** is what we compare with a question to decide whether to open the group. [Summarizer and `_build_level()`](../algorithms/algo3_hierarchical_abstract_tree.py)
 
 If a group has just one item, the builder can carry that item to the next round directly. This saves a layer of wrapping and means branches can have different depths. The builder stops when it has one top item or reaches the level limit. It can add a root to bring any remaining branches together. [Tree builder](../algorithms/algo3_hierarchical_abstract_tree.py)
 

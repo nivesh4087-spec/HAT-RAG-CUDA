@@ -1,6 +1,6 @@
 # 1. From documents to leaf passages
 
-> We split each report into short passages so the search can find the exact part that matters. Each passage keeps a label that tells us where it came from.
+> The Tesla report talks about several things. When someone asks about warranties, we want to show the few lines about warranties. We cut the report into short passages so the search can return those lines with their source.
 
 ## Inputs and identifiers
 
@@ -19,6 +19,8 @@ The finance demo uses five short summaries of company filings in `finance_data/r
 Suppose the target is 60 words, with up to 15 words of overlap. The next three sentences are 30, 12, and 27 words long. The first two fit together at 42 words. Adding the third would bring that to 69, so we start a second chunk. It contains the repeated 12-word sentence and the new 27-word sentence, for 39 words.
 
 ## What the next stage receives
+
+In the demo, `TSLA#c4` means the Tesla report's chunk numbered 4. Counting starts at zero, so it is the fifth chunk. That chunk contains the warranty policy. We keep the passage text so we can show it later, and hand a copy of the text to MiniLM to make the embedding. [Verified trace](05-generation-and-demo.md#verified-cli-trace-on-the-shipped-finance-tree)
 
 | Field | Used by |
 |---|---|

@@ -1,6 +1,6 @@
 # 5. From ranked passages to an answer
 
-> The search hands over numbered passages. The answer model reads them with the question and can point to the passage it used. We can open that passage and check the answer ourselves.
+> Search finds Tesla's warranty passage. The answer model gets the question and that passage marked `[1]`. If it says Tesla sets up reserves when the vehicle is delivered, we can open source `[1]` and check that the report actually says that.
 
 ## The generation path
 
@@ -51,7 +51,9 @@ python algorithms/llm_answer.py --provider groq -k 5 --query "How does Tesla set
 | PageRank ran on 16 leaves and the search scored 21 nodes | It compared the question with 16 passages and five summaries, then used PageRank to order the passages. |
 | `TSLA#c4` ranked first | This passage explains the warranty policy. The CLI shows the top ranking score as `1.000`. |
 
-The trace above was reproduced using the CPU CLI with MiniLM. Studio timings and candidate counts can vary with the selected settings. The demonstration stops at evidence if provider access is unavailable. A source-grounded example answer for the walkthrough is **Tesla establishes warranty reserves at vehicle delivery based on historical repair claims and component failure modeling [1].** [Source report](../finance_data/reports/TSLA_Tesla_Financial_Report_2024.txt)
+The trace above was reproduced using the CPU CLI with MiniLM. Studio timings and counts can vary with the settings. If the answer API is unavailable, you can still show the question, first result, and source text in Studio.
+
+**A short answer you can say aloud.** “Tesla sets up the warranty reserves when it delivers a vehicle. It estimates how much to set aside using past repair claims and predictions about which parts might fail [1].” Source `[1]` points to the first passage sent to the answer model. This wording is an example based on that passage. [Source report](../finance_data/reports/TSLA_Tesla_Financial_Report_2024.txt)
 
 ## Showing a direct API comparison
 

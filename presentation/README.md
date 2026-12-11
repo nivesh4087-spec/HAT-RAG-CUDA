@@ -36,7 +36,17 @@ flowchart LR
 
 ## Opening explanation
 
-> Say someone asks how Tesla sets aside money for warranty repairs. Before that question arrives, we have already split the reports into short passages and grouped passages about similar topics. Each group has a summary. When the question comes in, we use the summaries to pick branches to explore, check for names like Tesla, and pull out the passages most likely to help. The answer model gets those passages and can cite the exact one it used.
+> Suppose you ask how Tesla sets aside money for warranty repairs. HAT-RAG finds the part of the report that explains the policy, then gives that part to the answer model. You can open the source and see where the answer came from.
+
+## The five steps to practise aloud
+
+1. **Break up the reports.** A report covers several topics. We save short passages separately, so a question about warranty costs can lead to the relevant few sentences. Each passage keeps its filename and place in the report. [Chunking](01-corpus-and-chunking.md)
+2. **Turn the text into numbers.** MiniLM turns each passage into a list of 384 numbers, called an **embedding**. We use the same model on the question. That lets the search compare meaning even when the wording differs. [Dense encoder](02-dense-encoder.md)
+3. **Build the tree once.** We group similar passages and give each group a summary. The summary lets the search get an idea of what is inside a group before it opens the passages. [Tree construction](03-tree-construction.md)
+4. **Find evidence when the question arrives.** We follow the best-matching summaries, look up the name “Tesla,” and check shortcuts to related passages. In the demo, the search ranked Tesla's warranty passage first. [Query and retrieval](04-query-and-retrieval.md#algorithm-4-in-five-steps)
+5. **Write an answer from the evidence.** The answer model gets the question and the numbered passages. The Tesla passage says the company sets up the reserves at vehicle delivery and uses past repair claims and estimates of part failures. We can show that passage when explaining the answer. [Live walkthrough](05-generation-and-demo.md#live-walkthrough)
+
+**One result worth remembering.** On the news test, HAT-RAG compared the question with about 3.6% of the tree on average. Flat search still ran faster on the test CPU because it could check all the passages in one fast calculation. [Evaluation](06-evaluation.md#reported-results-and-the-claim-each-supports)
 
 We built the tree, the search steps, and the tests that measure how well they work. MiniLM is the existing model we use to turn text into numbers. BART can write the group summaries when we build the tree. Groq or Gemini provides the model that writes the final answer. [Algorithm files](../algorithms/README.md)
 
