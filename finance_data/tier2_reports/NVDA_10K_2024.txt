@@ -1,0 +1,15 @@
+# NVIDIA Corporation (NVDA) - Annual Financial Report (Form 10-K)
+## Section 1: Executive Financial Performance, Segment Operations and Income Statement
+NVIDIA Corporation (NVDA) is a global leader in Semiconductors & AI Accelerated Computing. For the fiscal year, consolidated total revenues reached $60,922M, generating gross profit of $44,301M (representing a gross margin of 72.7%).
+Operating income benefited from disciplined cost management while maintaining strategic investment in innovation, with Research & Development (R&D) expenditures amounting to $8,675M.
+Net income attributable to stockholders reached $29,760M, supported by strong customer adoption across enterprise and consumer markets.
+
+## Section 2: Consolidated Balance Sheet, Capital Allocation and Liquidity Profile
+As of the fiscal balance sheet date, total consolidated assets stood at $65,728M.
+Liquid reserves comprised $25,984M in Cash, cash equivalents, and marketable securities, providing substantial liquidity to fund ongoing operations and strategic expansion.
+Capital expenditures (CapEx) totaled $1,068M, directed towards infrastructure, equipment, and production capacity. Total outstanding debt obligations stood at $8,459M, managed under prudent leverage guidelines.
+
+## Section 3: Critical Accounting Policies, Revenue Recognition (ASC 606) and Risk Governance
+In compliance with US-GAAP, Data Center GPU and networking systems revenue recognized upon transfer of control. Multi-year cloud access agreements recognized over time. Estimated warranty obligations accrued at sale.
+Goodwill and identifiable intangible assets are evaluated annually for impairment, or more frequently if triggering events or changes in market conditions indicate carrying value may not be recoverable.
+Management maintains rigorous internal controls over financial reporting to ensure transparency, provenance, and accuracy across all segment disclosures.

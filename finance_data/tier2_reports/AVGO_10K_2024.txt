@@ -1,0 +1,15 @@
+# Broadcom Inc. (AVGO) - Annual Financial Report (Form 10-K)
+## Section 1: Executive Financial Performance, Segment Operations and Income Statement
+Broadcom Inc. (AVGO) is a global leader in Semiconductor Solutions & Infrastructure Software. For the fiscal year, consolidated total revenues reached $35,819M, generating gross profit of $24,685M (representing a gross margin of 68.9%).
+Operating income benefited from disciplined cost management while maintaining strategic investment in innovation, with Research & Development (R&D) expenditures amounting to $5,268M.
+Net income attributable to stockholders reached $14,082M, supported by strong customer adoption across enterprise and consumer markets.
+
+## Section 2: Consolidated Balance Sheet, Capital Allocation and Liquidity Profile
+As of the fiscal balance sheet date, total consolidated assets stood at $145,510M.
+Liquid reserves comprised $14,189M in Cash, cash equivalents, and marketable securities, providing substantial liquidity to fund ongoing operations and strategic expansion.
+Capital expenditures (CapEx) totaled $495M, directed towards infrastructure, equipment, and production capacity. Total outstanding debt obligations stood at $75,890M, managed under prudent leverage guidelines.
+
+## Section 3: Critical Accounting Policies, Revenue Recognition (ASC 606) and Risk Governance
+In compliance with US-GAAP, Semiconductor product shipments recognized FOB shipping point. VMware virtualization subscriptions recognized ratably over software contract periods. ASC 805 purchase price allocations for acquisitions.
+Goodwill and identifiable intangible assets are evaluated annually for impairment, or more frequently if triggering events or changes in market conditions indicate carrying value may not be recoverable.
+Management maintains rigorous internal controls over financial reporting to ensure transparency, provenance, and accuracy across all segment disclosures.

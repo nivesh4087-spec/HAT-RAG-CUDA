@@ -1,0 +1,15 @@
+# Qualcomm Incorporated (QCOM) - Annual Financial Report (Form 10-K)
+## Section 1: Executive Financial Performance, Segment Operations and Income Statement
+Qualcomm Incorporated (QCOM) is a global leader in Wireless Telecommunications & Mobile Processors. For the fiscal year, consolidated total revenues reached $35,820M, generating gross profit of $19,970M (representing a gross margin of 55.8%).
+Operating income benefited from disciplined cost management while maintaining strategic investment in innovation, with Research & Development (R&D) expenditures amounting to $8,806M.
+Net income attributable to stockholders reached $7,228M, supported by strong customer adoption across enterprise and consumer markets.
+
+## Section 2: Consolidated Balance Sheet, Capital Allocation and Liquidity Profile
+As of the fiscal balance sheet date, total consolidated assets stood at $51,040M.
+Liquid reserves comprised $11,326M in Cash, cash equivalents, and marketable securities, providing substantial liquidity to fund ongoing operations and strategic expansion.
+Capital expenditures (CapEx) totaled $1,480M, directed towards infrastructure, equipment, and production capacity. Total outstanding debt obligations stood at $15,440M, managed under prudent leverage guidelines.
+
+## Section 3: Critical Accounting Policies, Revenue Recognition (ASC 606) and Risk Governance
+In compliance with US-GAAP, QCT chip sales recognized upon delivery. QTL patent licensing royalties recognized in period licensee manufactures or sells covered devices. Substantial judgment in estimating royalty accruals.
+Goodwill and identifiable intangible assets are evaluated annually for impairment, or more frequently if triggering events or changes in market conditions indicate carrying value may not be recoverable.
+Management maintains rigorous internal controls over financial reporting to ensure transparency, provenance, and accuracy across all segment disclosures.

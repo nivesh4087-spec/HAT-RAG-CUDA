@@ -111,13 +111,34 @@ class EntityIndex:
     the rest carry an IDF weight.
     """
 
-    def __init__(self, texts: Dict[int, str]):
+    def __init__(self, texts: Dict[int, str], docs: Optional[Dict[int, str]] = None):
         self.common: Set[str] = set()
         self.midcaps: Set[str] = set()
+        self._doc_terms: Set[str] = set()
+        doc_tags: Dict[int, Set[str]] = {}
+        if docs:
+            stop_parts = {
+                "txt", "10k", "financial", "report", "sp100", "tier1", "tier2", "tier3", "tier4", "annual",
+                "and", "the", "for", "with", "from", "into", "are", "was", "has", "have", "that", "this",
+            }
+            for i, d in docs.items():
+                if not d:
+                    continue
+                for part in re.split(r"[_ .-]", d):
+                    p = part.lower().strip()
+                    if len(p) >= 3 and not p.isdigit() and p not in stop_parts:
+                        doc_tags.setdefault(i, set()).add(p)
+                        self._doc_terms.add(p)
+
         for t in texts.values():
             self.common.update(re.findall(r"\b[a-z][a-z-]+\b", t))
             self.midcaps.update(w.lower() for w in _MIDCAP_RE.findall(t))
-        self.of: Dict[int, Set[str]] = {i: self.extract(t) for i, t in texts.items()}
+        self.of: Dict[int, Set[str]] = {}
+        for i, t in texts.items():
+            ents = self.extract(t)
+            if i in doc_tags:
+                ents.update(doc_tags[i])
+            self.of[i] = ents
 
         n = max(1, len(texts))
         postings: Dict[str, List[int]] = {}
@@ -135,10 +156,16 @@ class EntityIndex:
             if phrase == "ASC":
                 continue
             words = [w for w in phrase.split() if w.lower() not in self.common]
-            if len(phrase.split()) == 1 and words and words[0].lower() not in self.midcaps:
-                continue                             # only ever seen opening a sentence
+            if len(phrase.split()) == 1 and words:
+                w_low = words[0].lower()
+                if w_low not in self.midcaps and w_low not in self._doc_terms:
+                    continue                             # only ever seen opening a sentence
             if words:
                 ents.add(" ".join(words).lower())
+        if self._doc_terms:
+            for tok in re.findall(r"\b[a-z0-9]{3,}\b", text.lower()):
+                if tok in self._doc_terms:
+                    ents.add(tok)
         return ents
 
     def pair_weights(self) -> Dict[Tuple[int, int], float]:
@@ -258,6 +285,7 @@ class TreeIndex:
         self._entities: Optional[EntityIndex] = None
         self._incidence: Optional[Tuple[sparse.csr_matrix, np.ndarray]] = None
         self._edges: Optional[Dict[str, sparse.csr_matrix]] = None
+        self._cached_graphs: Dict[Tuple[bool, bool, float], Tuple[Any, Any]] = {}
         self.edge_build_seconds = 0.0
 
     # -- construction --------------------------------------------------------
@@ -289,7 +317,10 @@ class TreeIndex:
     def entities(self) -> EntityIndex:
         """Built on first use, once per index (offline cost, like the alpha edges)."""
         if self._entities is None:
-            self._entities = EntityIndex({int(i): self.nodes[i].text for i in self.leaf_idx})
+            self._entities = EntityIndex(
+                {int(i): self.nodes[i].text for i in self.leaf_idx},
+                docs={int(i): self.nodes[i].doc_id for i in self.leaf_idx if self.nodes[i].doc_id},
+            )
         return self._entities
 
     # above this many nodes the shared-entity matrix is never materialised
@@ -492,20 +523,26 @@ class HATBeamRetriever:
             _ = index.entities                       # build the inverted index up front
         self._entity_rows = None
         if ranking == "ppr":                         # H's edges as one weighted matrix, built once
-            edges = index.edges
-            graph = sparse.csr_matrix((index.n_nodes, index.n_nodes), dtype=np.float64)
-            if follow_alpha:
-                graph = graph + edges["alpha"]
-            if follow_sequence:
-                graph = graph + w_sequence * edges["sequence"]
-            if "entity" in edges:
-                # dense slicing is far cheaper per query while the matrix fits comfortably
-                self._graph = (graph + edges["entity"]).toarray()
+            cache_key = (bool(follow_alpha), bool(follow_sequence), float(w_sequence))
+            cached = index._cached_graphs.get(cache_key)
+            if cached is not None:
+                self._graph, self._entity_rows = cached
             else:
-                # large corpus: static edges stay sparse, shared-entity weights are
-                # computed on the candidate rows only (exactly the same values)
-                self._graph = graph.tocsr()
-                self._entity_rows = index.entity_incidence
+                edges = index.edges
+                graph = sparse.csr_matrix((index.n_nodes, index.n_nodes), dtype=np.float64)
+                if follow_alpha:
+                    graph = graph + edges["alpha"]
+                if follow_sequence:
+                    graph = graph + w_sequence * edges["sequence"]
+                if "entity" in edges:
+                    # dense slicing is far cheaper per query while the matrix fits comfortably
+                    self._graph = (graph + edges["entity"]).toarray()
+                else:
+                    # large corpus: static edges stay sparse, shared-entity weights are
+                    # computed on the candidate rows only (exactly the same values)
+                    self._graph = graph.tocsr()
+                    self._entity_rows = index.entity_incidence
+                index._cached_graphs[cache_key] = (self._graph, self._entity_rows)
 
     def retrieve(self, query: str, k: int = 5) -> RetrievalResult:
         return self.search(self.index.encode_query(query), k=k, query=query)
@@ -645,11 +682,21 @@ class HATBeamRetriever:
         # -- step 5: relevance-gated diversity -----------------------------------
         weight = None
         if self.gate_diversity:
+            target_docs = set()
+            if linked:
+                for j in linked:
+                    d = idx.doc[j]
+                    if d:
+                        target_docs.add(d)
+
             doc_best: Dict[Optional[str], float] = {}
             for i in leaf_pool:
                 doc_best[idx.doc[i]] = max(doc_best.get(idx.doc[i], 0.0), ranked[i])
             best = max(doc_best.values()) or 1.0
-            weight = {d: max(0.0, s) / best for d, s in doc_best.items()}
+            if target_docs and len(target_docs) <= 2:
+                weight = {d: (max(0.0, s) / best if d in target_docs else 0.0) for d, s in doc_best.items()}
+            else:
+                weight = {d: max(0.0, s) / best for d, s in doc_best.items()}
 
         chosen = diversity_rank(leaf_pool, ranked, idx.doc, k, self.diversity, weight)
         elapsed = time.perf_counter() - t0

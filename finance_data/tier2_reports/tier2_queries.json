@@ -1,0 +1,232 @@
+{
+  "queries": [
+    {
+      "id": "T2_CROSS_01",
+      "type": "cross",
+      "query": "Compare the gross margin and R&D spending of NVIDIA and AMD.",
+      "gold": [
+        "NVDA",
+        "AMD"
+      ],
+      "facts": [
+        "72.7%",
+        "45.9%",
+        "$8,675M",
+        "$5,872M"
+      ]
+    },
+    {
+      "id": "T2_CROSS_02",
+      "type": "cross",
+      "query": "How do the cloud revenues and CapEx of Microsoft and Alphabet compare?",
+      "gold": [
+        "MSFT",
+        "GOOGL"
+      ],
+      "facts": [
+        "$44,500M",
+        "$32,251M",
+        "Azure",
+        "Google Cloud"
+      ]
+    },
+    {
+      "id": "T2_CROSS_03",
+      "type": "cross",
+      "query": "Compare the operating performance and net profit of Tesla, Ford, and General Motors.",
+      "gold": [
+        "TSLA",
+        "F",
+        "GM"
+      ],
+      "facts": [
+        "$14,997M",
+        "$4,329M",
+        "$10,127M"
+      ]
+    },
+    {
+      "id": "T2_CROSS_04",
+      "type": "cross",
+      "query": "What are the server infrastructure depreciation policies of Microsoft, Amazon, and Meta?",
+      "gold": [
+        "MSFT",
+        "AMZN",
+        "META"
+      ],
+      "facts": [
+        "6 years",
+        "5 years",
+        "straight-line over 5 years"
+      ]
+    },
+    {
+      "id": "T2_CROSS_05",
+      "type": "cross",
+      "query": "Compare the gross margins of enterprise software leaders Adobe, ServiceNow, and Salesforce.",
+      "gold": [
+        "ADBE",
+        "NOW",
+        "CRM"
+      ],
+      "facts": [
+        "87.5%",
+        "78.7%",
+        "75.5%"
+      ]
+    },
+    {
+      "id": "T2_CROSS_06",
+      "type": "cross",
+      "query": "Contrast the revenue recognition models of Snowflake (consumption) and ServiceNow (subscription).",
+      "gold": [
+        "SNOW",
+        "NOW"
+      ],
+      "facts": [
+        "consumption-based",
+        "ratably on daily basis"
+      ]
+    },
+    {
+      "id": "T2_CROSS_07",
+      "type": "cross",
+      "query": "Compare the cash reserves and debt levels of Apple, Google, and Amazon.",
+      "gold": [
+        "AAPL",
+        "GOOGL",
+        "AMZN"
+      ],
+      "facts": [
+        "$29,965M",
+        "$110,916M",
+        "$86,780M"
+      ]
+    },
+    {
+      "id": "T2_CROSS_08",
+      "type": "cross",
+      "query": "How do EV startups Rivian and Lucid compare in gross profit and net loss?",
+      "gold": [
+        "RIVN",
+        "LCID"
+      ],
+      "facts": [
+        "-$2,030M",
+        "-$1,340M",
+        "-$5,432M",
+        "-$2,828M"
+      ]
+    },
+    {
+      "id": "T2_SINGLE_01",
+      "type": "single",
+      "query": "What termination fee did Adobe record regarding the Figma acquisition?",
+      "gold": [
+        "ADBE"
+      ],
+      "facts": [
+        "$1,000M",
+        "Figma"
+      ]
+    },
+    {
+      "id": "T2_SINGLE_02",
+      "type": "single",
+      "query": "What total assets and cash reserves did Qualcomm report?",
+      "gold": [
+        "QCOM"
+      ],
+      "facts": [
+        "$51,040M",
+        "$11,326M"
+      ]
+    },
+    {
+      "id": "T2_SINGLE_03",
+      "type": "single",
+      "query": "How does Broadcom recognize software revenue from VMware?",
+      "gold": [
+        "AVGO"
+      ],
+      "facts": [
+        "VMware",
+        "ratably"
+      ]
+    },
+    {
+      "id": "T2_SINGLE_04",
+      "type": "single",
+      "query": "What total annual revenue and gross margin did Intel achieve?",
+      "gold": [
+        "INTC"
+      ],
+      "facts": [
+        "$54,228M",
+        "40.0%"
+      ]
+    }
+  ],
+  "doc_aliases": {
+    "AAPL": [
+      "AAPL"
+    ],
+    "MSFT": [
+      "MSFT"
+    ],
+    "NVDA": [
+      "NVDA"
+    ],
+    "AMZN": [
+      "AMZN"
+    ],
+    "GOOGL": [
+      "GOOGL"
+    ],
+    "META": [
+      "META"
+    ],
+    "AMD": [
+      "AMD"
+    ],
+    "INTC": [
+      "INTC"
+    ],
+    "QCOM": [
+      "QCOM"
+    ],
+    "AVGO": [
+      "AVGO"
+    ],
+    "TSLA": [
+      "TSLA"
+    ],
+    "F": [
+      "F"
+    ],
+    "GM": [
+      "GM"
+    ],
+    "RIVN": [
+      "RIVN"
+    ],
+    "LCID": [
+      "LCID"
+    ],
+    "CRM": [
+      "CRM"
+    ],
+    "ORCL": [
+      "ORCL"
+    ],
+    "NOW": [
+      "NOW"
+    ],
+    "SNOW": [
+      "SNOW"
+    ],
+    "ADBE": [
+      "ADBE"
+    ]
+  }
+}

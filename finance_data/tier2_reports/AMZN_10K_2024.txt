@@ -1,0 +1,15 @@
+# Amazon.com, Inc. (AMZN) - Annual Financial Report (Form 10-K)
+## Section 1: Executive Financial Performance, Segment Operations and Income Statement
+Amazon.com, Inc. (AMZN) is a global leader in E-Commerce, Cloud Infrastructure (AWS) & Logistics. For the fiscal year, consolidated total revenues reached $574,785M, generating gross profit of $270,046M (representing a gross margin of 47.0%).
+Operating income benefited from disciplined cost management while maintaining strategic investment in innovation, with Research & Development (R&D) expenditures amounting to $85,622M.
+Net income attributable to stockholders reached $30,425M, supported by strong customer adoption across enterprise and consumer markets.
+
+## Section 2: Consolidated Balance Sheet, Capital Allocation and Liquidity Profile
+As of the fiscal balance sheet date, total consolidated assets stood at $527,854M.
+Liquid reserves comprised $86,780M in Cash, cash equivalents, and marketable securities, providing substantial liquidity to fund ongoing operations and strategic expansion.
+Capital expenditures (CapEx) totaled $48,400M, directed towards infrastructure, equipment, and production capacity. Total outstanding debt obligations stood at $58,314M, managed under prudent leverage guidelines.
+
+## Section 3: Critical Accounting Policies, Revenue Recognition (ASC 606) and Risk Governance
+In compliance with US-GAAP, Retail merchandise sales recognized upon delivery to customer. AWS consumption-based compute and storage recognized monthly as used. Useful life of server infrastructure extended to 5 years.
+Goodwill and identifiable intangible assets are evaluated annually for impairment, or more frequently if triggering events or changes in market conditions indicate carrying value may not be recoverable.
+Management maintains rigorous internal controls over financial reporting to ensure transparency, provenance, and accuracy across all segment disclosures.

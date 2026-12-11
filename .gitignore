@@ -48,3 +48,15 @@ hit_sound.wav
 # MultiHop-RAG download and built trees (rebuild with algorithms/compare-algos/run_multihop.py)
 data/multihop_rag/raw/
 data/multihop_rag/trees/
+
+# Local caches, large Tier 5 tree/corpus, test/tool artifacts
+*.pkl
+algorithms/hat_tier5_tree_structure.json
+algorithms/hat_tier5_tree_structure.npy
+finance_data/tier5_common_knowledge/
+.playwright-mcp/
+.pytest_cache/
+research_papers/*.pdf
+HAT-RAG_comparison_table.png
+leaderboard.json
+skills-lock.json

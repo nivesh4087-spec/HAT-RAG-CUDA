@@ -1,0 +1,15 @@
+# Apple Inc. (AAPL) - Annual Financial Report (Form 10-K)
+## Section 1: Executive Financial Performance, Segment Operations and Income Statement
+Apple Inc. (AAPL) is a global leader in Consumer Electronics & Digital Services. For the fiscal year, consolidated total revenues reached $383,285M, generating gross profit of $169,148M (representing a gross margin of 44.1%).
+Operating income benefited from disciplined cost management while maintaining strategic investment in innovation, with Research & Development (R&D) expenditures amounting to $29,915M.
+Net income attributable to stockholders reached $96,995M, supported by strong customer adoption across enterprise and consumer markets.
+
+## Section 2: Consolidated Balance Sheet, Capital Allocation and Liquidity Profile
+As of the fiscal balance sheet date, total consolidated assets stood at $352,583M.
+Liquid reserves comprised $29,965M in Cash, cash equivalents, and marketable securities, providing substantial liquidity to fund ongoing operations and strategic expansion.
+Capital expenditures (CapEx) totaled $9,450M, directed towards infrastructure, equipment, and production capacity. Total outstanding debt obligations stood at $95,281M, managed under prudent leverage guidelines.
+
+## Section 3: Critical Accounting Policies, Revenue Recognition (ASC 606) and Risk Governance
+In compliance with US-GAAP, ASC 606 multiple performance obligations for hardware with bundled software updates. Standalone selling price allocation. FIFO inventory.
+Goodwill and identifiable intangible assets are evaluated annually for impairment, or more frequently if triggering events or changes in market conditions indicate carrying value may not be recoverable.
+Management maintains rigorous internal controls over financial reporting to ensure transparency, provenance, and accuracy across all segment disclosures.

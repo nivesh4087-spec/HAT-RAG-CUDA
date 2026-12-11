@@ -31,8 +31,8 @@ from algo3_hierarchical_abstract_tree import (
 )
 
 
-def load_finance_corpus():
-    reports_dir = current_dir.parent / "finance_data" / "reports"
+def load_finance_corpus(reports_dir=None):
+    reports_dir = Path(reports_dir) if reports_dir is not None else (current_dir.parent / "finance_data" / "reports")
     corpus = {}
     for fpath in sorted(glob.glob(str(reports_dir / "*.txt"))):
         with open(fpath, "r", encoding="utf-8") as f:
@@ -146,7 +146,7 @@ def _cli():
     p.add_argument("--children", type=int, default=4, help="target children per abstract node")
     p.add_argument("--alpha", default="auto", help="cross-child cosine threshold: float or 'auto'")
     p.add_argument("--max-cross-links", type=int, default=3, help="alpha edges kept per node")
-    p.add_argument("--summarizer", choices=["auto", "llm", "extractive"], default="auto")
+    p.add_argument("--summarizer", choices=["auto", "llm", "extractive", "hybrid"], default="auto")
     p.add_argument("--summarizer-model", default=DEFAULT_SUMMARIZER_MODEL)
     p.add_argument("--model", default=DEFAULT_MODEL, help="sentence-transformers embedding model")
     p.add_argument("--device", default="auto", help="cpu is the default; cuda used only if present")

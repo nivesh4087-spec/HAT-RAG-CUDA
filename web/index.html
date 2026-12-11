@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HAT-RAG Studio | Hierarchical Abstract Tree Engine</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%233b82f6'/><circle cx='16' cy='9' r='3' fill='%23fff'/><circle cx='9' cy='22' r='3' fill='%23fff'/><circle cx='23' cy='22' r='3' fill='%23fff'/><path d='M16 12L9 19M16 12L23 19' stroke='%23fff' stroke-width='2'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header & Navigation -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-mark">HAT-RAG</span>
+          <span class="brand-sub">Hierarchical Abstract Tree · Sub-Linear CPU Search · CUDA Offline Build</span>
+        </div>
+
+        <div class="header-controls">
+          <div class="dataset-control">
+            <label for="dataset-select">Active Tree</label>
+            <select id="dataset-select"></select>
+          </div>
+          <div class="arch-pills" id="arch-pills">
+            <span class="pill mono" id="pill-nodes">Loading...</span>
+            <span class="pill pill-muted mono" id="pill-device">CPU Retrieval</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="anatomy" role="tab">Sample Data &amp; Tree Anatomy</button>
+        <button class="nav-tab" data-tab="search" role="tab">Interactive Search</button>
+        <button class="nav-tab" data-tab="benchmark" role="tab">4-Way Benchmark</button>
+        <button class="nav-tab" data-tab="cuda" role="tab">CUDA Indexing &amp; Race</button>
+        <button class="nav-tab" data-tab="corpus" role="tab">Corpus Explorer</button>
+      </nav>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-container">
+      <!-- TAB 1: Sample Data & Tree Anatomy -->
+      <section id="tab-anatomy" class="tab-panel active">
+        <div class="section-header">
+          <div>
+            <h1>Sample Data &amp; Tree Node Anatomy</h1>
+            <p class="subtitle">
+              Explore how raw documents become L0 leaf chunks, clustered L1–L2 abstracts, a global ROOT summary, and lateral &alpha;-links across documents.
+            </p>
+          </div>
+          <div class="anatomy-controls">
+            <label class="toggle-check">
+              <input type="checkbox" id="toggle-alpha-edges" checked />
+              <span>Show Lateral &alpha;-Links</span>
+            </label>
+            <button class="btn btn-secondary" id="btn-fit-tree">Reset View</button>
+          </div>
+        </div>
+
+        <div class="kpi-strip" id="anatomy-kpis"></div>
+
+        <div class="anatomy-grid">
+          <!-- Left: Interactive SVG Tree Graph -->
+          <div class="card tree-canvas-card">
+            <div class="card-header">
+              <div>
+                <h2>Hierarchical Abstract Tree</h2>
+                <span class="muted small" id="tree-render-note">Click any node to inspect its payload, metadata, &alpha;-links, and embedding</span>
+              </div>
+              <div class="legend">
+                <span class="legend-item"><span class="dot dot-root"></span>ROOT</span>
+                <span class="legend-item"><span class="dot dot-abs"></span>Abstract (L1+)</span>
+                <span class="legend-item"><span class="dot dot-leaf"></span>Leaf (L0)</span>
+                <span class="legend-item"><span class="line-alpha"></span>&alpha;-Link</span>
+              </div>
+            </div>
+            <div class="svg-viewport" id="svg-viewport">
+              <svg id="hat-tree-svg" width="100%" height="540"></svg>
+            </div>
+          </div>
+
+          <!-- Right: Node Anatomy Inspector -->
+          <aside class="card inspector-card" id="node-inspector">
+            <div class="card-header">
+              <h2>Node Inspector</h2>
+              <span class="pill mono" id="insp-level">-</span>
+            </div>
+            <div id="inspector-body" class="inspector-body">
+              <p class="muted">Select a node in the tree diagram or sample table to inspect what is stored inside.</p>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Bottom: Sample Documents -> Chunks Mapping -->
+        <div class="card mt-24">
+          <div class="card-header">
+            <div>
+              <h2>Sample Documents &amp; Extracted Leaf Chunks</h2>
+              <span class="muted small">Compare raw source text on the left with the exact Algorithm 1 chunks stored at Level 0 of the tree</span>
+            </div>
+            <select id="sample-doc-select" class="compact-select"></select>
+          </div>
+          <div class="sample-split">
+            <div class="sample-pane">
+              <div class="pane-label">Raw Source Document <span class="mono muted" id="sample-doc-words"></span></div>
+              <pre class="doc-pre" id="sample-raw-text"></pre>
+            </div>
+            <div class="sample-pane">
+              <div class="pane-label">Level-0 Tree Leaf Nodes (<span id="sample-chunk-count" class="mono">0</span>)</div>
+              <div class="chunk-list" id="sample-chunk-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Interactive Search -->
+      <section id="tab-search" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <h1>Interactive Retrieval Engine</h1>
+            <p class="subtitle">Run HAT-RAG or compare all 4 retrievers on any question. Inspect ranked evidence, traversal trace, and assembled LLM context.</p>
+          </div>
+        </div>
+
+        <div class="card search-bar-card">
+          <div class="form-row">
+            <div class="field grow">
+              <label for="search-preset">Sample Question</label>
+              <select id="search-preset"></select>
+            </div>
+            <div class="field">
+              <label for="search-algo">Algorithm</label>
+              <select id="search-algo">
+                <option value="hat">HAT-RAG (Algorithm 4)</option>
+                <option value="all">Compare All 4 Simultaneously</option>
+                <option value="flat">Flat Dense RAG (Baseline)</option>
+                <option value="raptor">RAPTOR Collapsed (Baseline)</option>
+                <option value="ppr">Entity Graph PPR (Baseline)</option>
+              </select>
+            </div>
+            <div class="field narrow">
+              <label for="search-k">Top k</label>
+              <input type="number" id="search-k" min="1" max="10" value="5" />
+            </div>
+          </div>
+
+          <div class="form-row mt-12">
+            <div class="field grow">
+              <label for="search-query">Query Prompt</label>
+              <textarea id="search-query" rows="2" placeholder="Enter your query..."></textarea>
+            </div>
+          </div>
+
+          <details class="tuning-details mt-12">
+            <summary>Tuning Parameters (&beta;, &lambda;, damping)</summary>
+            <div class="tuning-grid">
+              <div class="field">
+                <label for="param-beam">Beam Width (&beta;): <span id="val-beam" class="mono">3</span></label>
+                <input type="range" id="param-beam" min="1" max="8" step="1" value="3" />
+              </div>
+              <div class="field">
+                <label for="param-div">Diversity (&lambda;): <span id="val-div" class="mono">0.15</span></label>
+                <input type="range" id="param-div" min="0" max="0.5" step="0.05" value="0.15" />
+              </div>
+              <div class="field">
+                <label for="param-damp">PageRank Damping (d): <span id="val-damp" class="mono">0.50</span></label>
+                <input type="range" id="param-damp" min="0.1" max="0.9" step="0.05" value="0.5" />
+              </div>
+            </div>
+          </details>
+
+          <div class="actions-row mt-16">
+            <button class="btn btn-primary" id="btn-run-search">Execute Search</button>
+            <span class="muted small mono" id="search-status"></span>
+          </div>
+        </div>
+
+        <div id="search-output" class="mt-24"></div>
+      </section>
+
+      <!-- TAB 3: 4-Way Benchmark -->
+      <section id="tab-benchmark" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <h1>4-Way Comparative Benchmark</h1>
+            <p class="subtitle">Measures warmed pure index search latency (after shared query encoding), node pruning percentage, and benchmark Recall@5.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="form-row">
+            <div class="field grow">
+              <label for="bench-preset">Benchmark Question</label>
+              <select id="bench-preset"></select>
+            </div>
+            <div class="field narrow">
+              <label for="bench-k">Depth (k)</label>
+              <input type="number" id="bench-k" min="1" max="10" value="5" />
+            </div>
+          </div>
+          <div class="form-row mt-12">
+            <div class="field grow">
+              <label for="bench-query">Question Text</label>
+              <input type="text" id="bench-query" />
+            </div>
+            <div class="field align-end">
+              <button class="btn btn-primary" id="btn-run-bench">Run 4-Way Benchmark</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="bench-output" class="mt-24"></div>
+
+        <!-- Concurrent Batch GEMM Benchmark -->
+        <div class="card mt-24">
+          <div class="card-header">
+            <div>
+              <h2>Concurrent Batch Throughput (CPU vs. CUDA Tensor Cores)</h2>
+              <span class="muted small">Parallel GEMM throughput when scoring simultaneous batched queries against the active tree index</span>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="batch-size-select">Batch Size</label>
+              <select id="batch-size-select">
+                <option value="8">8 queries</option>
+                <option value="16">16 queries</option>
+                <option value="32" selected>32 queries</option>
+                <option value="64">64 queries</option>
+                <option value="128">128 queries</option>
+              </select>
+            </div>
+            <div class="field align-end">
+              <button class="btn btn-secondary" id="btn-run-batch">Run Batch Throughput Test</button>
+            </div>
+          </div>
+          <div id="batch-output" class="mt-16"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: CUDA Indexing & Live Hardware Race -->
+      <section id="tab-cuda" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <h1>Offline Tree Construction: CUDA vs. Host CPU</h1>
+            <p class="subtitle">Online retrieval stays on CPU (~0.2–3 ms, zero PCIe overhead). Offline indexing uses CUDA Tensor Cores for 7x–12x faster tree construction.</p>
+          </div>
+        </div>
+
+        <!-- Reference Table -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Empirical Construction Latency Across Tiers</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Knowledge Tier</th>
+                  <th>Corpus Scale</th>
+                  <th class="num">Host CPU</th>
+                  <th class="num">NVIDIA CUDA</th>
+                  <th class="num">Speedup</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Tier 1</strong> Curated 10-K</td>
+                  <td>5 Companies · 32 nodes</td>
+                  <td class="num mono">0.62 s</td>
+                  <td class="num mono accent-text">0.27 s</td>
+                  <td class="num mono win-text">2.3x</td>
+                </tr>
+                <tr>
+                  <td><strong>Tier 2</strong> S&amp;P Leaders</td>
+                  <td>20 Companies · 101 nodes</td>
+                  <td class="num mono">1.44 s</td>
+                  <td class="num mono accent-text">0.14 s</td>
+                  <td class="num mono win-text">10.4x</td>
+                </tr>
+                <tr>
+                  <td><strong>Tier 3</strong> FinanceBench</td>
+                  <td>84 Filings · 954 nodes</td>
+                  <td class="num mono">19.06 s</td>
+                  <td class="num mono accent-text">1.57 s</td>
+                  <td class="num mono win-text">12.1x</td>
+                </tr>
+                <tr>
+                  <td><strong>Synthetic Scaled</strong></td>
+                  <td>128 Dossiers · 1,806 nodes</td>
+                  <td class="num mono">19.38 s</td>
+                  <td class="num mono accent-text">1.73 s</td>
+                  <td class="num mono win-text">11.2x</td>
+                </tr>
+                <tr>
+                  <td><strong>Tier 4</strong> Enterprise S&amp;P</td>
+                  <td>62 Companies · 2,606 nodes</td>
+                  <td class="num mono">28.86 s</td>
+                  <td class="num mono accent-text">3.26 s</td>
+                  <td class="num mono win-text">8.9x</td>
+                </tr>
+                <tr>
+                  <td><strong>Tier 5</strong> Simple Wikipedia</td>
+                  <td>1,200 Articles · 13,926 nodes</td>
+                  <td class="num mono">331.74 s</td>
+                  <td class="num mono accent-text">47.12 s</td>
+                  <td class="num mono win-text">7.0x</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Live Runner & Race -->
+        <div class="card mt-24">
+          <div class="card-header">
+            <div>
+              <h2>Live Tree Construction &amp; Hardware Race</h2>
+              <span class="muted small">Real-time SSE execution comparing batched CUDA Tensor Cores vs. Host CPU with isolated warm embedders</span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field grow">
+              <label for="build-tier">Knowledge Tier</label>
+              <select id="build-tier">
+                <option value="Tier 1">Tier 1: Curated SEC 10-K (5 Companies)</option>
+                <option value="Tier 2" selected>Tier 2: Expanded S&amp;P Tech &amp; EV (20 Companies)</option>
+                <option value="Tier 3">Tier 3: FinanceBench (84 Filings)</option>
+                <option value="Tier 4">Tier 4: Enterprise S&amp;P 100 (62 Companies)</option>
+                <option value="Tier 5">Tier 5: Simple Wikipedia (1,200 Articles)</option>
+                <option value="Synthetic">Synthetic Scaled (64 Dossiers)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="build-summarizer">Summarizer Mode</label>
+              <select id="build-summarizer">
+                <option value="extractive" selected>Extractive (Centroid-Guided)</option>
+                <option value="hybrid">Hybrid (Stratified Multi-Child Centroid)</option>
+                <option value="llm">LLM (BART-large-cnn)</option>
+              </select>
+            </div>
+            <div class="field narrow">
+              <label for="build-alpha">&alpha; Threshold</label>
+              <input type="number" id="build-alpha" min="0.4" max="0.9" step="0.05" value="0.65" />
+            </div>
+          </div>
+
+          <div class="actions-row mt-16">
+            <button class="btn btn-primary" id="btn-run-race">Run Live Hardware Race (CUDA vs. CPU)</button>
+            <button class="btn btn-secondary" id="btn-run-cuda-only">Build on CUDA Only</button>
+            <button class="btn btn-secondary" id="btn-run-cpu-only">Build on CPU Only</button>
+          </div>
+
+          <div id="race-output" class="mt-24"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: Corpus Explorer -->
+      <section id="tab-corpus" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <h1>Corpus &amp; Node Search Explorer</h1>
+            <p class="subtitle">Filter nodes by hierarchy level or keyword across the active knowledge tree.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="form-row">
+            <div class="field grow">
+              <label for="corpus-search">Filter by Node ID, Label, or Text</label>
+              <input type="text" id="corpus-search" placeholder="e.g. warranty, ASC 842, ROOT, AAPL, L1_A0..." />
+            </div>
+            <div class="field">
+              <label for="corpus-level">Tree Level</label>
+              <select id="corpus-level">
+                <option value="">All Levels</option>
+                <option value="0">Level 0 (Leaves)</option>
+                <option value="1">Level 1 Abstracts</option>
+                <option value="2">Level 2 Abstracts</option>
+                <option value="3+">Level 3+ Abstracts</option>
+              </select>
+            </div>
+            <div class="field align-end">
+              <button class="btn btn-primary" id="btn-corpus-filter">Search Nodes</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="corpus-results" class="mt-24"></div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

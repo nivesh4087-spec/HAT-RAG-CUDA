@@ -34,7 +34,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
@@ -525,37 +525,41 @@ class SphericalKMeans:
         dev = self.device
         x = torch.as_tensor(x_np, device=dev)
         centroids = torch.as_tensor(centroids_np, device=dev)
-        prev = float("-inf")
+        prev_score = None
         iters = 0
         labels = torch.zeros(x.shape[0], dtype=torch.long, device=dev)
+        ones = torch.ones(x.shape[0], dtype=x.dtype, device=dev)
 
         for iters in range(1, self.max_iter + 1):
             sims = x @ centroids.T                          # GPU matmul: assignment step
             best_sim, labels = sims.max(dim=1)
-            score = float(best_sim.sum())
 
             # update step: mean of members, re-normalised back onto the sphere
             new_centroids = torch.zeros_like(centroids)
-            counts = torch.zeros(k, device=dev)
+            counts = torch.zeros(k, device=dev, dtype=x.dtype)
             new_centroids.index_add_(0, labels, x)
-            counts.index_add_(0, labels, torch.ones_like(best_sim))
+            counts.index_add_(0, labels, ones)
 
-            empty = (counts == 0).nonzero(as_tuple=True)[0]
-            for c in empty.tolist():                        # re-seed from worst fit
-                worst = int(best_sim.argmin())
-                new_centroids[c] = x[worst]
-                counts[c] = 1.0
-                labels[worst] = c
-                best_sim[worst] = 1.0
+            if (counts == 0).any():
+                empty = (counts == 0).nonzero(as_tuple=True)[0]
+                for c in empty.tolist():                    # re-seed from worst fit
+                    worst = int(best_sim.argmin())
+                    new_centroids[c] = x[worst]
+                    counts[c] = 1.0
+                    labels[worst] = c
+                    best_sim[worst] = 1.0
 
             new_centroids = new_centroids / counts.unsqueeze(1).clamp(min=1.0)
             centroids = new_centroids / new_centroids.norm(dim=1, keepdim=True).clamp(min=1e-9)
 
-            if abs(score - prev) < self.tol:
-                break
-            prev = score
+            # Check convergence every 4 iterations to avoid per-iteration GPU syncs
+            if iters % 4 == 0 or iters == self.max_iter:
+                score = float(best_sim.sum().item())
+                if prev_score is not None and abs(score - prev_score) < self.tol:
+                    break
+                prev_score = score
 
-        inertia = float((1.0 - (x @ centroids.T).max(dim=1).values).sum())
+        inertia = float((1.0 - (x @ centroids.T).max(dim=1).values).sum().item())
         return labels.cpu().numpy(), centroids.cpu().numpy().astype(np.float32), inertia, iters
 
 
@@ -568,7 +572,8 @@ class AbstractSummarizer:
 
     mode='llm'        : abstractive seq2seq summariser (default bart-large-cnn)
     mode='extractive' : centroid-based sentence selection, no model download
-    mode='auto'       : try the LLM, silently fall back to extractive
+    mode='hybrid'     : stratified multi-child centroid selection (covers every child/doc without hallucination)
+    mode='auto'       : try the LLM locally, silently fall back to extractive
     """
 
     def __init__(
@@ -584,25 +589,28 @@ class AbstractSummarizer:
         self.device = resolve_device(device)
         self.max_input_chars = max_input_chars
         self.verbose = verbose
-        self._pipe = None
+        self._tokenizer = None
+        self._seq2seq = None
         self.mode = "extractive"
         self.load_seconds = 0.0
         self.calls = 0
         self.llm_seconds = 0.0
         self.load_error: Optional[str] = None
 
-        if mode in ("llm", "auto"):
+        if mode == "hybrid":
+            self.mode = "hybrid"
+        elif mode in ("llm", "auto"):
             self._load_llm(strict=(mode == "llm"))
 
     def _load_llm(self, strict: bool):
         t0 = time.time()
         try:
-            from transformers import pipeline
-            self._pipe = pipeline(
-                "summarization",
-                model=self.model_name,
-                device=0 if self.device.startswith("cuda") else -1,
-            )
+            from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+            self._tokenizer = AutoTokenizer.from_pretrained(self.model_name, local_files_only=not strict)
+            self._seq2seq = AutoModelForSeq2SeqLM.from_pretrained(self.model_name, local_files_only=not strict)
+            if HAS_TORCH and self.device.startswith("cuda"):
+                self._seq2seq = self._seq2seq.to(self.device)
+            self._seq2seq.eval()
             self.mode = "llm"
         except Exception as exc:  # noqa: BLE001
             self.load_error = f"{type(exc).__name__}: {exc}"
@@ -616,6 +624,8 @@ class AbstractSummarizer:
     def banner(self) -> str:
         if self.mode == "llm":
             return f"abstractive::{self.model_name} on {describe_device(self.device)}"
+        if self.mode == "hybrid":
+            return "hybrid::stratified-multi-child-centroid"
         return "extractive::centroid-sentence-selection"
 
     # -- helpers -------------------------------------------------------------
@@ -684,21 +694,29 @@ class AbstractSummarizer:
             max_len = max(45, min(140, int(n_words * 0.45)))
             min_len = max(20, int(max_len * 0.45))
             try:
-                out = self._pipe(
-                    source,
-                    max_length=max_len,
-                    min_length=min_len,
-                    do_sample=False,
-                    num_beams=4 if self.device.startswith("cuda") else 1,
-                    truncation=True,
-                )
-                body = out[0]["summary_text"].strip()
+                inputs = self._tokenizer(source, max_length=1024, truncation=True, return_tensors="pt")
+                if HAS_TORCH and self.device.startswith("cuda"):
+                    inputs = {k: v.to(self.device) for k, v in inputs.items()}
+                with torch.no_grad():
+                    summary_ids = self._seq2seq.generate(
+                        inputs["input_ids"],
+                        attention_mask=inputs.get("attention_mask"),
+                        max_length=max_len,
+                        min_length=min_len,
+                        num_beams=4 if self.device.startswith("cuda") else 1,
+                        do_sample=False,
+                    )
+                body = self._tokenizer.decode(summary_ids[0], skip_special_tokens=True).strip()
                 self.calls += 1
             except Exception as exc:  # noqa: BLE001 - never break the build
                 if self.verbose:
                     print(f"  [!] LLM summarisation failed ({type(exc).__name__}); extractive fallback used.")
                 body = self._extractive(child_texts, centroid, embedder)
                 method = "extractive-fallback"
+        elif self.mode == "hybrid":
+            body = self.summarize_extractive_batch(
+                [(child_texts, centroid)], embedder=embedder, label="hybrid_single"
+            )[0]["text"]
         else:
             body = self._extractive(child_texts, centroid, embedder)
 
@@ -712,6 +730,90 @@ class AbstractSummarizer:
             "keywords": keywords,
             "seconds": elapsed,
         }
+
+    def summarize_extractive_batch(
+        self,
+        items: Sequence[Tuple[Sequence[str], Optional[np.ndarray]]],
+        embedder: Optional[DenseEmbeddingModel],
+        label: str = "extractive_batch",
+        n_sentences: int = 3,
+    ) -> List[Dict[str, Any]]:
+        """Batch extractive or hybrid stratified summarization across all clusters in a level."""
+        t0 = time.time()
+        stratified = self.mode == "hybrid"
+        target_n = max(n_sentences, 4) if stratified else n_sentences
+        parsed: List[Tuple[str, List[str], List[Tuple[int, int, List[str]]], Optional[np.ndarray]]] = []
+        flat_sentences: List[str] = []
+
+        for child_texts, centroid in items:
+            combined = " ".join(child_texts)
+            keywords = self.extract_keywords(combined)
+            per_child: List[Tuple[int, int, List[str]]] = []
+            if stratified:
+                for ct in child_texts:
+                    sents = self._sentences(ct)
+                    s0 = len(flat_sentences)
+                    if sents and centroid is not None and embedder is not None:
+                        flat_sentences.extend(sents)
+                    per_child.append((s0, len(flat_sentences), sents))
+            else:
+                sents = self._sentences(combined)
+                s0 = len(flat_sentences)
+                if sents and centroid is not None and embedder is not None:
+                    flat_sentences.extend(sents)
+                per_child.append((s0, len(flat_sentences), sents))
+            parsed.append((combined, keywords, per_child, centroid))
+
+        all_vecs = embedder.encode(flat_sentences, label=label) if (flat_sentences and embedder is not None) else None
+        per_item_s = (time.time() - t0) / max(1, len(items))
+
+        results: List[Dict[str, Any]] = []
+        for combined, keywords, per_child, centroid in parsed:
+            if not stratified:
+                s0, s1, sentences = per_child[0]
+                if not sentences:
+                    body = combined[:400]
+                elif centroid is None or embedder is None or s0 == s1 or all_vecs is None:
+                    body = " ".join(sentences[:target_n])
+                else:
+                    scores = all_vecs[s0:s1] @ np.asarray(centroid, dtype=np.float32)
+                    order = np.argsort(-scores)[: min(target_n, len(sentences))]
+                    chosen = [sentences[i] for i in sorted(order.tolist())]
+                    body = " ".join(chosen)
+            else:
+                chosen_pairs: List[Tuple[int, str]] = []
+                remaining: List[Tuple[float, int, str]] = []
+                c_vec = np.asarray(centroid, dtype=np.float32) if centroid is not None else None
+                for s0, s1, sents in per_child:
+                    if not sents:
+                        continue
+                    if c_vec is not None and s0 < s1 and all_vecs is not None:
+                        scores = all_vecs[s0:s1] @ c_vec
+                        order = np.argsort(-scores)
+                        best_local = int(order[0])
+                        chosen_pairs.append((s0 + best_local, sents[best_local]))
+                        for li in order[1:]:
+                            remaining.append((float(scores[li]), s0 + int(li), sents[int(li)]))
+                    else:
+                        chosen_pairs.append((s0, sents[0]))
+                        for li in range(1, len(sents)):
+                            remaining.append((0.0, s0 + li, sents[li]))
+
+                remaining.sort(key=lambda x: -x[0])
+                while len(chosen_pairs) < target_n and remaining:
+                    _, gi, stxt = remaining.pop(0)
+                    chosen_pairs.append((gi, stxt))
+                chosen_pairs = chosen_pairs[:target_n]
+                chosen_pairs.sort(key=lambda x: x[0])
+                body = " ".join(stxt for _, stxt in chosen_pairs) if chosen_pairs else combined[:400]
+
+            results.append({
+                "text": body,
+                "method": self.mode,
+                "keywords": keywords,
+                "seconds": per_item_s,
+            })
+        return results
 
 
 # ============================================================================
@@ -861,6 +963,7 @@ class HierarchicalAbstractTreeBuilder:
 
         parents: List[TreeNode] = []
         promoted = 0
+        pending_clusters: List[Tuple[int, List[TreeNode], np.ndarray, List[str]]] = []
         for c_idx in sorted(buckets):
             cluster = buckets[c_idx]
             centroid = result.centroids[c_idx]
@@ -876,44 +979,60 @@ class HierarchicalAbstractTreeBuilder:
                 for d in child.source_docs:
                     if d not in docs:
                         docs.append(d)
+            pending_clusters.append((c_idx, cluster, centroid, docs))
 
+        if pending_clusters:
             t1 = time.time()
-            summary = self.summarizer.summarize(
-                [c.text for c in cluster],
-                level=level,
-                is_root=False,
-                centroid=centroid,
-                embedder=self.embedder,
-                source_docs=docs,
-            )
+            if self.summarizer.mode in ("extractive", "hybrid"):
+                summaries = self.summarizer.summarize_extractive_batch(
+                    [([c.text for c in cluster], centroid) for _, cluster, centroid, _ in pending_clusters],
+                    embedder=self.embedder,
+                    label=f"extractive_L{level}",
+                )
+            else:
+                summaries = [
+                    self.summarizer.summarize(
+                        [c.text for c in cluster],
+                        level=level,
+                        is_root=False,
+                        centroid=centroid,
+                        embedder=self.embedder,
+                        source_docs=docs,
+                    )
+                    for _, cluster, centroid, docs in pending_clusters
+                ]
             self.metrics.summarize_seconds += time.time() - t1
 
             t2 = time.time()
-            parent_vec = self.embedder.encode(summary["text"], label=f"abstract_L{level}")
+            parent_vecs = self.embedder.encode(
+                [s["text"] for s in summaries],
+                label=f"abstract_L{level}",
+            )
             self.metrics.embed_seconds += time.time() - t2
 
-            parent = TreeNode(
-                node_id=f"L{level}_A{c_idx}",
-                level=level,
-                text=summary["text"],
-                embedding=parent_vec,
-                metadata={
-                    "child_count": len(cluster),
-                    "cluster_id": c_idx,
-                    "keywords": summary["keywords"],
-                    "summary_method": summary["method"],
-                    "cluster_cohesion": round(
-                        float(np.mean([float(np.asarray(c.embedding) @ centroid) for c in cluster])), 4
-                    ),
-                    "is_cross_document": len(docs) > 1,
-                },
-            )
-            for child in cluster:
-                parent.add_child(child)
-            self.nodes[parent.node_id] = parent
-            parents.append(parent)
-            self._log(f"        L{level}_A{c_idx}: {len(cluster)} children | {len(docs)} doc(s) | "
-                      f"{summary['method']} | {summary['seconds']:.1f}s")
+            for (c_idx, cluster, centroid, docs), summary, parent_vec in zip(pending_clusters, summaries, parent_vecs):
+                parent = TreeNode(
+                    node_id=f"L{level}_A{c_idx}",
+                    level=level,
+                    text=summary["text"],
+                    embedding=parent_vec,
+                    metadata={
+                        "child_count": len(cluster),
+                        "cluster_id": c_idx,
+                        "keywords": summary["keywords"],
+                        "summary_method": summary["method"],
+                        "cluster_cohesion": round(
+                            float(np.mean([float(np.asarray(c.embedding) @ centroid) for c in cluster])), 4
+                        ),
+                        "is_cross_document": len(docs) > 1,
+                    },
+                )
+                for child in cluster:
+                    parent.add_child(child)
+                self.nodes[parent.node_id] = parent
+                parents.append(parent)
+                self._log(f"        L{level}_A{c_idx}: {len(cluster)} children | {len(docs)} doc(s) | "
+                          f"{summary['method']} | {summary['seconds']:.1f}s")
 
         self.metrics.level_stats.append({
             "level": level,
@@ -934,10 +1053,14 @@ class HierarchicalAbstractTreeBuilder:
             for d in t.source_docs:
                 if d not in docs:
                     docs.append(d)
+        root_centroid = None
+        if tops and self.summarizer.mode == "hybrid":
+            mat = np.stack([np.asarray(t.embedding, dtype=np.float32) for t in tops])
+            root_centroid = SphericalKMeans._normalize_np(mat.mean(axis=0, keepdims=True))[0]
         t1 = time.time()
         summary = self.summarizer.summarize(
             [t.text for t in tops], level=level, is_root=True,
-            centroid=None, embedder=self.embedder, source_docs=docs,
+            centroid=root_centroid, embedder=self.embedder, source_docs=docs,
         )
         self.metrics.summarize_seconds += time.time() - t1
 
@@ -1040,10 +1163,39 @@ class HierarchicalAbstractTreeBuilder:
                 continue
             matrix = np.stack([n.embedding for n in nodes])
             if len(nodes) <= self.DENSE_LINK_LIMIT:
-                sim = self.embedder.similarity(matrix)
-                np.fill_diagonal(sim, -1.0)
-                threshold = self._resolve_alpha(sim, level)
-                ranked = ((np.argsort(-sim[i]), sim[i]) for i in range(len(nodes)))
+                use_gpu_topk = (
+                    len(nodes) > 64
+                    and HAS_TORCH
+                    and getattr(self, "device", "cpu").startswith("cuda")
+                    and getattr(self.embedder, "device", "cpu").startswith("cuda")
+                )
+                if use_gpu_topk:
+                    ta = torch.as_tensor(matrix, device=self.device, dtype=torch.float32)
+                    sim_gpu = ta @ ta.T
+                    sim_gpu.fill_diagonal_(-1.0)
+                    if not isinstance(self.alpha, str):
+                        threshold = float(self.alpha)
+                        self.resolved_alpha[level] = threshold
+                    else:
+                        n_mat = sim_gpu.shape[0]
+                        off_diag = sim_gpu[~torch.eye(n_mat, dtype=torch.bool, device=sim_gpu.device)]
+                        thr = 0.6 if off_diag.numel() == 0 else float((off_diag.mean() + off_diag.std()).item())
+                        threshold = float(min(0.90, max(0.35, thr)))
+                        self.resolved_alpha[level] = round(threshold, 4)
+
+                    top_k = min(len(nodes) - 1, max(64, self.max_cross_links * 16))
+                    top_scores_t, top_idx_t = torch.topk(sim_gpu, k=top_k, dim=1)
+                    top_scores_np = top_scores_t.cpu().numpy()
+                    top_idx_np = top_idx_t.cpu().numpy()
+                    ranked = (
+                        (top_idx_np[i], dict(zip(top_idx_np[i].tolist(), top_scores_np[i].tolist())))
+                        for i in range(len(nodes))
+                    )
+                else:
+                    sim = self.embedder.similarity(matrix)
+                    np.fill_diagonal(sim, -1.0)
+                    threshold = self._resolve_alpha(sim, level)
+                    ranked = ((np.argsort(-sim[i]), sim[i]) for i in range(len(nodes)))
             else:
                 threshold, ranked = self._blockwise_neighbours(matrix, level)
 
@@ -1334,7 +1486,7 @@ def run_hat_tree_demo(summarizer_mode: str = "auto", device: str = "auto",
 
 def _cli():
     p = argparse.ArgumentParser(description="Algorithm 3: HAT construction demo")
-    p.add_argument("--summarizer", choices=["auto", "llm", "extractive"], default="auto")
+    p.add_argument("--summarizer", choices=["auto", "llm", "extractive", "hybrid"], default="auto")
     p.add_argument("--device", default="auto", help="auto | cuda | cuda:0 | cpu")
     p.add_argument("--alpha", default="auto",
                    help="cross-child similarity threshold: a float, or 'auto'")

@@ -1,0 +1,15 @@
+# Oracle Corporation (ORCL) - Annual Financial Report (Form 10-K)
+## Section 1: Executive Financial Performance, Segment Operations and Income Statement
+Oracle Corporation (ORCL) is a global leader in Enterprise Database Software, Cloud Infrastructure & Cerner. For the fiscal year, consolidated total revenues reached $49,954M, generating gross profit of $36,368M (representing a gross margin of 72.8%).
+Operating income benefited from disciplined cost management while maintaining strategic investment in innovation, with Research & Development (R&D) expenditures amounting to $8,624M.
+Net income attributable to stockholders reached $10,137M, supported by strong customer adoption across enterprise and consumer markets.
+
+## Section 2: Consolidated Balance Sheet, Capital Allocation and Liquidity Profile
+As of the fiscal balance sheet date, total consolidated assets stood at $134,393M.
+Liquid reserves comprised $10,188M in Cash, cash equivalents, and marketable securities, providing substantial liquidity to fund ongoing operations and strategic expansion.
+Capital expenditures (CapEx) totaled $6,866M, directed towards infrastructure, equipment, and production capacity. Total outstanding debt obligations stood at $87,052M, managed under prudent leverage guidelines.
+
+## Section 3: Critical Accounting Policies, Revenue Recognition (ASC 606) and Risk Governance
+In compliance with US-GAAP, Cloud software-as-a-service (SaaS) and infrastructure (OCI) recognized ratably. On-premise perpetual software licenses recognized upfront upon electronic delivery. Cerner health data systems integration.
+Goodwill and identifiable intangible assets are evaluated annually for impairment, or more frequently if triggering events or changes in market conditions indicate carrying value may not be recoverable.
+Management maintains rigorous internal controls over financial reporting to ensure transparency, provenance, and accuracy across all segment disclosures.

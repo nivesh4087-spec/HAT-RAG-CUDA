@@ -1,0 +1,15 @@
+# Adobe Inc. (ADBE) - Annual Financial Report (Form 10-K)
+## Section 1: Executive Financial Performance, Segment Operations and Income Statement
+Adobe Inc. (ADBE) is a global leader in Creative Cloud, Document Cloud & Digital Marketing Software. For the fiscal year, consolidated total revenues reached $19,409M, generating gross profit of $16,988M (representing a gross margin of 87.5%).
+Operating income benefited from disciplined cost management while maintaining strategic investment in innovation, with Research & Development (R&D) expenditures amounting to $3,490M.
+Net income attributable to stockholders reached $5,428M, supported by strong customer adoption across enterprise and consumer markets.
+
+## Section 2: Consolidated Balance Sheet, Capital Allocation and Liquidity Profile
+As of the fiscal balance sheet date, total consolidated assets stood at $29,761M.
+Liquid reserves comprised $7,842M in Cash, cash equivalents, and marketable securities, providing substantial liquidity to fund ongoing operations and strategic expansion.
+Capital expenditures (CapEx) totaled $424M, directed towards infrastructure, equipment, and production capacity. Total outstanding debt obligations stood at $4,138M, managed under prudent leverage guidelines.
+
+## Section 3: Critical Accounting Policies, Revenue Recognition (ASC 606) and Risk Governance
+In compliance with US-GAAP, Subscription revenues for Creative Cloud and Acrobat Sign recognized ratably over annual agreement term. Termination fee of $1,000M paid upon mutual abandonment of Figma acquisition recorded in operating expenses.
+Goodwill and identifiable intangible assets are evaluated annually for impairment, or more frequently if triggering events or changes in market conditions indicate carrying value may not be recoverable.
+Management maintains rigorous internal controls over financial reporting to ensure transparency, provenance, and accuracy across all segment disclosures.

@@ -1,0 +1,15 @@
+# Ford Motor Company (F) - Annual Financial Report (Form 10-K)
+## Section 1: Executive Financial Performance, Segment Operations and Income Statement
+Ford Motor Company (F) is a global leader in Automotive Manufacturing (Ford Blue, Model e, Pro). For the fiscal year, consolidated total revenues reached $176,191M, generating gross profit of $25,180M (representing a gross margin of 14.3%).
+Operating income benefited from disciplined cost management while maintaining strategic investment in innovation, with Research & Development (R&D) expenditures amounting to $8,200M.
+Net income attributable to stockholders reached $4,329M, supported by strong customer adoption across enterprise and consumer markets.
+
+## Section 2: Consolidated Balance Sheet, Capital Allocation and Liquidity Profile
+As of the fiscal balance sheet date, total consolidated assets stood at $273,467M.
+Liquid reserves comprised $24,862M in Cash, cash equivalents, and marketable securities, providing substantial liquidity to fund ongoing operations and strategic expansion.
+Capital expenditures (CapEx) totaled $8,200M, directed towards infrastructure, equipment, and production capacity. Total outstanding debt obligations stood at $138,400M, managed under prudent leverage guidelines.
+
+## Section 3: Critical Accounting Policies, Revenue Recognition (ASC 606) and Risk Governance
+In compliance with US-GAAP, Vehicle wholesale shipments to dealers recognized upon transfer of control. Model e electric vehicle segment costs expensed currently during manufacturing scale-up. Dealer incentives accrued against revenue.
+Goodwill and identifiable intangible assets are evaluated annually for impairment, or more frequently if triggering events or changes in market conditions indicate carrying value may not be recoverable.
+Management maintains rigorous internal controls over financial reporting to ensure transparency, provenance, and accuracy across all segment disclosures.

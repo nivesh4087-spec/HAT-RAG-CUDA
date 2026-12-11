@@ -1,0 +1,15 @@
+# Lucid Group, Inc. (LCID) - Annual Financial Report (Form 10-K)
+## Section 1: Executive Financial Performance, Segment Operations and Income Statement
+Lucid Group, Inc. (LCID) is a global leader in Luxury Electric Vehicles & Powertrain Technology. For the fiscal year, consolidated total revenues reached $595M, generating gross profit of -$1,340M (representing a gross margin of -225.2%).
+Operating income benefited from disciplined cost management while maintaining strategic investment in innovation, with Research & Development (R&D) expenditures amounting to $937M.
+Net income attributable to stockholders reached -$2,828M, supported by strong customer adoption across enterprise and consumer markets.
+
+## Section 2: Consolidated Balance Sheet, Capital Allocation and Liquidity Profile
+As of the fiscal balance sheet date, total consolidated assets stood at $6,850M.
+Liquid reserves comprised $4,780M in Cash, cash equivalents, and marketable securities, providing substantial liquidity to fund ongoing operations and strategic expansion.
+Capital expenditures (CapEx) totaled $842M, directed towards infrastructure, equipment, and production capacity. Total outstanding debt obligations stood at $2,010M, managed under prudent leverage guidelines.
+
+## Section 3: Critical Accounting Policies, Revenue Recognition (ASC 606) and Risk Governance
+In compliance with US-GAAP, Air luxury sedan deliveries recognized upon handover. High fixed overhead per vehicle costs classified in Cost of Revenues. Majority ownership by Public Investment Fund (PIF) related-party disclosures.
+Goodwill and identifiable intangible assets are evaluated annually for impairment, or more frequently if triggering events or changes in market conditions indicate carrying value may not be recoverable.
+Management maintains rigorous internal controls over financial reporting to ensure transparency, provenance, and accuracy across all segment disclosures.

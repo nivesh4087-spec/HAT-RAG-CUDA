@@ -1,0 +1,1263 @@
+{
+  "queries": [
+    {
+      "id": "FB_000",
+      "type": "single",
+      "query": "What is the FY2018 capital expenditure amount (in USD millions) for 3M? Give a response to the question by relying on the details shown in the cash flow statement.",
+      "gold": [
+        "3M"
+      ],
+      "answer": "$1577.00",
+      "facts": [
+        "$1577.00"
+      ]
+    },
+    {
+      "id": "FB_001",
+      "type": "single",
+      "query": "Assume that you are a public equities analyst. Answer the following question by primarily using information that is shown in the balance sheet: what is the year end FY2018 net PPNE for 3M? Answer in USD billions.",
+      "gold": [
+        "3M"
+      ],
+      "answer": "$8.70",
+      "facts": [
+        "$8.70"
+      ]
+    },
+    {
+      "id": "FB_002",
+      "type": "single",
+      "query": "Is 3M a capital-intensive business based on FY2022 data?",
+      "gold": [
+        "3M"
+      ],
+      "answer": "No, the company is managing its CAPEX and Fixed Assets pretty efficiently, which is evident from below key metrics:\nCAPEX/Revenue Ratio: 5.1%\nFixed assets/Total Assets: 20%\nReturn on Assets= 12.4%",
+      "facts": [
+        "5.1%",
+        "20%",
+        "12.4%"
+      ]
+    },
+    {
+      "id": "FB_003",
+      "type": "single",
+      "query": "What drove operating margin change as of FY2022 for 3M? If operating margin is not a useful metric for a company like this, then please state that and explain why.",
+      "gold": [
+        "3M"
+      ],
+      "answer": "Operating Margin for 3M in FY2022 has decreased by 1.7% primarily due to: \n-Decrease in gross Margin\n-mostly one-off charges including Combat Arms Earplugs litigation, impairment related to exiting PFAS manufacturing, costs related to exiting Russia and divestiture-related restructuring\ncharges",
+      "facts": [
+        "3M",
+        "FY2022",
+        "1.7%"
+      ]
+    },
+    {
+      "id": "FB_004",
+      "type": "single",
+      "query": "If we exclude the impact of M&A, which segment has dragged down 3M's overall growth in 2022?",
+      "gold": [
+        "3M"
+      ],
+      "answer": "The consumer segment shrunk by 0.9% organically.",
+      "facts": [
+        "0.9%"
+      ]
+    },
+    {
+      "id": "FB_005",
+      "type": "single",
+      "query": "Does 3M have a reasonably healthy liquidity profile based on its quick ratio for Q2 of FY2023? If the quick ratio is not relevant to measure liquidity, please state that and explain why.",
+      "gold": [
+        "3M"
+      ],
+      "answer": "No. The quick ratio for 3M was 0.96 by Jun'23 close, which needs a bit of an improvement to touch the 1x mark",
+      "facts": [
+        "3M",
+        "0.96",
+        "Jun'23",
+        "1x"
+      ]
+    },
+    {
+      "id": "FB_006",
+      "type": "single",
+      "query": "Which debt securities are registered to trade on a national securities exchange under 3M's name as of Q2 of 2023?",
+      "gold": [
+        "3M"
+      ],
+      "answer": "Following debt securities registered under 3M's name are listed to trade on the New York Stock Exchange:\n-1.500% Notes due 2026 (Trading Symbol: MMM26)\n-1.750% Notes due 2030 (Trading Symbol: MMM30)\n-1.500% Notes due 2031 (Trading Symbol: MMM31)",
+      "facts": [
+        "3M's",
+        "-1.500%",
+        "2026",
+        "MMM26)"
+      ]
+    },
+    {
+      "id": "FB_007",
+      "type": "single",
+      "query": "Does 3M maintain a stable trend of dividend distribution?",
+      "gold": [
+        "3M"
+      ],
+      "answer": "Yes, not only they distribute the dividends on a routine basis, 3M has also been increasing the per share dividend for consecutive 65 years",
+      "facts": [
+        "3M",
+        "65"
+      ]
+    },
+    {
+      "id": "FB_008",
+      "type": "single",
+      "query": "What is the FY2019 fixed asset turnover ratio for Activision Blizzard? Fixed asset turnover ratio is defined as: FY2019 revenue / (average PP&E between FY2018 and FY2019). Round your answer to two decimal places. Base your judgments on the information provided primarily in the statement of income and the statement of financial position.",
+      "gold": [
+        "ACTIVISIONBLIZZARD"
+      ],
+      "answer": "24.26",
+      "facts": [
+        "24.26"
+      ]
+    },
+    {
+      "id": "FB_009",
+      "type": "single",
+      "query": "What is the FY2017 - FY2019 3 year average of capex as a % of revenue for Activision Blizzard? Answer in units of percents and round to one decimal place. Calculate (or extract) the answer from the statement of income and the cash flow statement.",
+      "gold": [
+        "ACTIVISIONBLIZZARD"
+      ],
+      "answer": "1.9%",
+      "facts": [
+        "1.9%"
+      ]
+    },
+    {
+      "id": "FB_010",
+      "type": "single",
+      "query": "You are an investment banker and your only resource(s) to answer the following question is (are): the statement of financial position and the cash flow statement. Here's the question: what is the FY2015 operating cash flow ratio for Adobe? Operating cash flow ratio is defined as: cash from operations / total current liabilities. Round your answer to two decimal places.",
+      "gold": [
+        "ADOBE"
+      ],
+      "answer": "0.66",
+      "facts": [
+        "0.66"
+      ]
+    },
+    {
+      "id": "FB_011",
+      "type": "single",
+      "query": "What is Adobe's year-over-year change in unadjusted operating income from FY2015 to FY2016 (in units of percents and round to one decimal place)? Give a solution to the question by using the income statement.",
+      "gold": [
+        "ADOBE"
+      ],
+      "answer": "65.4%",
+      "facts": [
+        "65.4%"
+      ]
+    },
+    {
+      "id": "FB_012",
+      "type": "single",
+      "query": "What is the FY2017 operating cash flow ratio for Adobe? Operating cash flow ratio is defined as: cash from operations / total current liabilities. Round your answer to two decimal places. Please utilize information provided primarily within the balance sheet and the cash flow statement.",
+      "gold": [
+        "ADOBE"
+      ],
+      "answer": "0.83",
+      "facts": [
+        "0.83"
+      ]
+    },
+    {
+      "id": "FB_013",
+      "type": "single",
+      "query": "Does Adobe have an improving operating margin profile as of FY2022? If operating margin is not a useful metric for a company like this, then state that and explain why.",
+      "gold": [
+        "ADOBE"
+      ],
+      "answer": "No the operating margins of Adobe have recently declined from 36.8% in FY 2021 to 34.6% in FY2022. A drop by 2.2% in a year.",
+      "facts": [
+        "36.8%",
+        "2021",
+        "34.6%",
+        "FY2022."
+      ]
+    },
+    {
+      "id": "FB_014",
+      "type": "single",
+      "query": "Does Adobe have an improving Free cashflow conversion as of FY2022?",
+      "gold": [
+        "ADOBE"
+      ],
+      "answer": "Yes, the FCF conversion (using net income as the denominator) for Adobe has improved by ~13% from 143% in 2021 to 156% in 2022",
+      "facts": [
+        "~13%",
+        "143%",
+        "2021",
+        "156%"
+      ]
+    },
+    {
+      "id": "FB_015",
+      "type": "single",
+      "query": "What is the quantity of restructuring costs directly outlined in AES Corporation's income statements for FY2022? If restructuring costs are not explicitly outlined then state 0.",
+      "gold": [
+        "AES"
+      ],
+      "answer": "0",
+      "facts": [
+        "0"
+      ]
+    },
+    {
+      "id": "FB_016",
+      "type": "single",
+      "query": "Roughly how many times has AES Corporation sold its inventory in FY2022? Calculate inventory turnover ratio for the FY2022; if conventional inventory management is not meaningful for the company then state that and explain why.",
+      "gold": [
+        "AES"
+      ],
+      "answer": "AES has converted inventory 9.5 times in FY 2022.",
+      "facts": [
+        "9.5",
+        "2022."
+      ]
+    },
+    {
+      "id": "FB_017",
+      "type": "single",
+      "query": "Based on the information provided primarily in the statement of financial position and the statement of income, what is AES's FY2022 return on assets (ROA)? ROA is defined as: FY2022 net income / (average total assets between FY2021 and FY2022). Round your answer to two decimal places.",
+      "gold": [
+        "AES"
+      ],
+      "answer": "-0.02",
+      "facts": [
+        "-0.02"
+      ]
+    },
+    {
+      "id": "FB_018",
+      "type": "single",
+      "query": "What is Amazon's FY2017 days payable outstanding (DPO)? DPO is defined as: 365 * (average accounts payable between FY2016 and FY2017) / (FY2017 COGS + change in inventory between FY2016 and FY2017). Round your answer to two decimal places. Address the question by using the line items and information shown within the balance sheet and the P&L statement.",
+      "gold": [
+        "AMAZON"
+      ],
+      "answer": "93.86",
+      "facts": [
+        "93.86"
+      ]
+    },
+    {
+      "id": "FB_019",
+      "type": "single",
+      "query": "What is Amazon's year-over-year change in revenue from FY2016 to FY2017 (in units of percents and round to one decimal place)? Calculate what was asked by utilizing the line items clearly shown in the statement of income.",
+      "gold": [
+        "AMAZON"
+      ],
+      "answer": "30.8%",
+      "facts": [
+        "30.8%"
+      ]
+    },
+    {
+      "id": "FB_020",
+      "type": "single",
+      "query": "By drawing conclusions from the information stated only in the income statement, what is Amazon's FY2019 net income attributable to shareholders (in USD millions)?",
+      "gold": [
+        "AMAZON"
+      ],
+      "answer": "$11588.00",
+      "facts": [
+        "$11588.00"
+      ]
+    },
+    {
+      "id": "FB_021",
+      "type": "single",
+      "query": "What is Amcor's year end FY2020 net AR (in USD millions)? Address the question by adopting the perspective of a financial analyst who can only use the details shown within the balance sheet.",
+      "gold": [
+        "AMCOR"
+      ],
+      "answer": "$1616.00",
+      "facts": [
+        "$1616.00"
+      ]
+    },
+    {
+      "id": "FB_022",
+      "type": "single",
+      "query": "What was the key agenda of the AMCOR's 8k filing dated 1st July 2022?",
+      "gold": [
+        "AMCOR"
+      ],
+      "answer": "Amcor Finance (USA), Inc. and Amcor Flexibles North America, Inc., entered into supplemental indentures relating to Guaranteed Senior Notes due 2026 and 2028. This involved the substitution of the Substitute Issuer (Amcor Flexibles North America) for the Former Issuer (Amcor Finance) and the assumption of covenants under the indentures. (In essence a novation agreement)",
+      "facts": [
+        "2026",
+        "2028."
+      ]
+    },
+    {
+      "id": "FB_023",
+      "type": "single",
+      "query": "Has AMCOR's quick ratio improved or declined between FY2023 and FY2022? If the quick ratio is not something that a financial analyst would ask about a company like this, then state that and explain why.",
+      "gold": [
+        "AMCOR"
+      ],
+      "answer": "The quick ratio has slightly improved from 0.67 times to 0.69 times between FY 2023 and FY 2022.(3.4% jump)",
+      "facts": [
+        "0.67",
+        "0.69",
+        "2023",
+        "2022.(3.4%"
+      ]
+    },
+    {
+      "id": "FB_024",
+      "type": "single",
+      "query": "What are major acquisitions that AMCOR has done in FY2023, FY2022 and FY2021?",
+      "gold": [
+        "AMCOR"
+      ],
+      "answer": "Amcor completed these acquisitions during FY2023:\n-100% equity interest of a flexibles manufacturing company in the Czech Republic\n- 100% equity interest in a medical device packaging manufacturing site in\nShanghai, China.\n-acquisition of a New Zealand-based leading manufacturer of state-of-the-art, automated protein\npackaging machines.",
+      "facts": [
+        "FY2023:",
+        "-100%",
+        "100%"
+      ]
+    },
+    {
+      "id": "FB_025",
+      "type": "single",
+      "query": "What industry does AMCOR primarily operate in?",
+      "gold": [
+        "AMCOR"
+      ],
+      "answer": "Amcor is a global leader in packaging production for various use cases.",
+      "facts": []
+    },
+    {
+      "id": "FB_026",
+      "type": "single",
+      "query": "Does AMCOR have an improving gross margin profile as of FY2023? If gross margin is not a useful metric for a company like this, then state that and explain why.",
+      "gold": [
+        "AMCOR"
+      ],
+      "answer": "No. For AMCOR there has been a slight decline in gross margins by 0.8%.",
+      "facts": [
+        "0.8%."
+      ]
+    },
+    {
+      "id": "FB_027",
+      "type": "single",
+      "query": "What is the nature & purpose of AMCOR's restructuring liability as oF Q2 of FY2023 close?",
+      "gold": [
+        "AMCOR"
+      ],
+      "answer": "87% of the total restructuring liability is related Employee liabilities.",
+      "facts": [
+        "87%"
+      ]
+    },
+    {
+      "id": "FB_028",
+      "type": "single",
+      "query": "What Was AMCOR's Adjusted Non GAAP EBITDA for FY 2023",
+      "gold": [
+        "AMCOR"
+      ],
+      "answer": "AMCOR's Adj. EBITDA was $2,018mn in FY 2023",
+      "facts": [
+        "$2,018mn",
+        "2023"
+      ]
+    },
+    {
+      "id": "FB_029",
+      "type": "single",
+      "query": "How much was the Real change in Sales for AMCOR in FY 2023 vs FY 2022, if we exclude the impact of FX movement, passthrough costs and one-off items?",
+      "gold": [
+        "AMCOR"
+      ],
+      "answer": "The Real Growth was flat in FY 2023 vs FY 2022.",
+      "facts": [
+        "2023",
+        "2022."
+      ]
+    },
+    {
+      "id": "FB_030",
+      "type": "single",
+      "query": "Answer the following question as if you are an equity research analyst and have lost internet connection so you do not have access to financial metric providers. According to the details clearly outlined within the P&L statement and the statement of cash flows, what is the FY2015 depreciation and amortization (D&A from cash flow statement) % margin for AMD?",
+      "gold": [
+        "AMD"
+      ],
+      "answer": "4.2%",
+      "facts": [
+        "4.2%"
+      ]
+    },
+    {
+      "id": "FB_031",
+      "type": "single",
+      "query": "Does AMD have a reasonably healthy liquidity profile based on its quick ratio for FY22? If the quick ratio is not relevant to measure liquidity, please state that and explain why.",
+      "gold": [
+        "AMD"
+      ],
+      "answer": "Yes. The quick ratio is 1.57, calculated as (cash and cash equivalents+Short term investments+Accounts receivable, net+receivables from related parties)/ (current liabilities).",
+      "facts": [
+        "1.57,"
+      ]
+    },
+    {
+      "id": "FB_032",
+      "type": "single",
+      "query": "What are the major products and services that AMD sells as of FY22?",
+      "gold": [
+        "AMD"
+      ],
+      "answer": "AMD sells server microprocessors (CPUs) and graphics processing units (GPUs), data processing units (DPUs), Field Programmable Gate Arrays (FPGAs), and Adaptive System-on-Chip (SoC) products for data centers; CPUs, accelerated processing units (APUs) that integrate CPUs and GPUs, and chipsets for desktop and notebook personal computers; discrete GPUs, and semi-custom SoC products and development services; and embedded CPUs, GPUs, APUs, FPGAs, and Adaptive SoC products.",
+      "facts": []
+    },
+    {
+      "id": "FB_033",
+      "type": "single",
+      "query": "What drove revenue change as of the FY22 for AMD?",
+      "gold": [
+        "AMD"
+      ],
+      "answer": "In 2022, AMD reported Higher sales of their EPYC server processors, higher semi-custom product sales, and the inclusion of Xilinx embedded product sales",
+      "facts": [
+        "2022,"
+      ]
+    },
+    {
+      "id": "FB_034",
+      "type": "single",
+      "query": "What drove operating margin change as of the FY22 for AMD? If operating margin is not a useful metric for a company like this, then please state that and explain why.",
+      "gold": [
+        "AMD"
+      ],
+      "answer": "The decrease in AMD's operating income was primarily driven by amortization of intangible assets associated with the Xilinx acquisition",
+      "facts": []
+    },
+    {
+      "id": "FB_035",
+      "type": "single",
+      "query": "Among operations, investing, and financing activities, which brought in the most (or lost the least) cash flow for AMD in FY22?",
+      "gold": [
+        "AMD"
+      ],
+      "answer": "In 2022, AMD brought in the most cashflow from Operations",
+      "facts": [
+        "2022,"
+      ]
+    },
+    {
+      "id": "FB_036",
+      "type": "single",
+      "query": "From FY21 to FY22, excluding Embedded, in which AMD reporting segment did sales proportionally increase the most?",
+      "gold": [
+        "AMD"
+      ],
+      "answer": "Data Center",
+      "facts": []
+    },
+    {
+      "id": "FB_037",
+      "type": "single",
+      "query": "Did AMD report customer concentration in FY22?",
+      "gold": [
+        "AMD"
+      ],
+      "answer": "Yes, one customer accounted for 16% of consolidated net revenue",
+      "facts": [
+        "16%"
+      ]
+    },
+    {
+      "id": "FB_038",
+      "type": "single",
+      "query": "Which debt securities are registered to trade on a national securities exchange under American Express' name as of 2022?",
+      "gold": [
+        "AMERICANEXPRESS"
+      ],
+      "answer": "There are none",
+      "facts": []
+    },
+    {
+      "id": "FB_039",
+      "type": "single",
+      "query": "What are the geographies that American Express primarily operates in as of 2022?",
+      "gold": [
+        "AMERICANEXPRESS"
+      ],
+      "answer": "United States, EMEA, APAC, and LACC",
+      "facts": []
+    },
+    {
+      "id": "FB_040",
+      "type": "single",
+      "query": "Does AMEX have an improving operating margin profile as of 2022? If operating margin is not a useful metric for a company like this, then state that and explain why.",
+      "gold": [
+        "AMERICANEXPRESS"
+      ],
+      "answer": "Performance is not measured through operating margin",
+      "facts": []
+    },
+    {
+      "id": "FB_041",
+      "type": "single",
+      "query": "What drove gross margin change as of the FY2022 for American Express? If gross margin is not a useful metric for a company like this, then please state that and explain why.",
+      "gold": [
+        "AMERICANEXPRESS"
+      ],
+      "answer": "Performance is not measured through gross margin",
+      "facts": []
+    },
+    {
+      "id": "FB_042",
+      "type": "single",
+      "query": "How much has the effective tax rate of American Express changed between FY2021 and FY2022?",
+      "gold": [
+        "AMERICANEXPRESS"
+      ],
+      "answer": "The effective tax rate for American Express has changed/dropped from 24.6% in FY 2021 to 21.6% in FY 2022.",
+      "facts": [
+        "24.6%",
+        "2021",
+        "21.6%",
+        "2022."
+      ]
+    },
+    {
+      "id": "FB_043",
+      "type": "single",
+      "query": "What was the largest liability in American Express's Balance Sheet in 2022?",
+      "gold": [
+        "AMERICANEXPRESS"
+      ],
+      "answer": "Customer deposits",
+      "facts": []
+    },
+    {
+      "id": "FB_044",
+      "type": "single",
+      "query": "Was American Express able to retain card members during 2022?",
+      "gold": [
+        "AMERICANEXPRESS"
+      ],
+      "answer": "Yes",
+      "facts": []
+    },
+    {
+      "id": "FB_045",
+      "type": "single",
+      "query": "How much (in USD billions) did American Water Works pay out in cash dividends for FY2020? Compute or extract the answer by primarily using the details outlined in the statement of cash flows.",
+      "gold": [
+        "AMERICANWATERWORKS"
+      ],
+      "answer": "$0.40",
+      "facts": [
+        "$0.40"
+      ]
+    },
+    {
+      "id": "FB_046",
+      "type": "single",
+      "query": "Basing your judgments off of the cash flow statement and the income statement, what is American Water Works's FY2021 unadjusted operating income + depreciation and amortization from the cash flow statement (unadjusted EBITDA) in USD millions?",
+      "gold": [
+        "AMERICANWATERWORKS"
+      ],
+      "answer": "$1832.00",
+      "facts": [
+        "$1832.00"
+      ]
+    },
+    {
+      "id": "FB_047",
+      "type": "single",
+      "query": "Does American Water Works have positive working capital based on FY2022 data? If working capital is not a useful or relevant metric for this company, then please state that and explain why.",
+      "gold": [
+        "AMERICANWATERWORKS"
+      ],
+      "answer": "No, American Water Works had negative working capital of -$1561M in FY 2022.",
+      "facts": [
+        "-$1561M",
+        "2022."
+      ]
+    },
+    {
+      "id": "FB_048",
+      "type": "single",
+      "query": "In agreement with the information outlined in the income statement, what is the FY2015 - FY2017 3 year average net profit margin (as a %) for Best Buy? Answer in units of percents and round to one decimal place.",
+      "gold": [
+        "BESTBUY"
+      ],
+      "answer": "2.8%",
+      "facts": [
+        "2.8%"
+      ]
+    },
+    {
+      "id": "FB_049",
+      "type": "single",
+      "query": "What is the year end FY2019 total amount of inventories for Best Buy? Answer in USD millions. Base your judgments on the information provided primarily in the balance sheet.",
+      "gold": [
+        "BESTBUY"
+      ],
+      "answer": "$5409.00",
+      "facts": [
+        "$5409.00"
+      ]
+    },
+    {
+      "id": "FB_050",
+      "type": "single",
+      "query": "Are Best Buy's gross margins historically consistent (not fluctuating more than roughly 2% each year)? If gross margins are not a relevant metric for a company like this, then please state that and explain why.",
+      "gold": [
+        "BESTBUY"
+      ],
+      "answer": "Yes, the margins have been consistent, there has been a minor decline of 1.1% in gross margins between FY2022 and FY2023.",
+      "facts": [
+        "1.1%",
+        "FY2022",
+        "FY2023."
+      ]
+    },
+    {
+      "id": "FB_051",
+      "type": "single",
+      "query": "What are major acquisitions that Best Buy has done in FY2023, FY2022 and FY2021?",
+      "gold": [
+        "BESTBUY"
+      ],
+      "answer": "Best Buy closed two acquisitions, both these companies were already partially owned by Best Buy, but Best Buy acquired all outstanding shares of these two companies during FY 2022: (1) Current Health Ltd and (2) Two Peaks, LLC d/b/a Yardbird Furniture",
+      "facts": [
+        "2022:",
+        "(1)",
+        "(2)"
+      ]
+    },
+    {
+      "id": "FB_052",
+      "type": "single",
+      "query": "Among operations, investing, and financing activities, which brought in the most (or lost the least) cash flow for Best Buy in FY2023?",
+      "gold": [
+        "BESTBUY"
+      ],
+      "answer": "Best Buy generated the most cash flow from operating activities in FY 2023 ($1.8 bn)",
+      "facts": [
+        "2023",
+        "($1.8"
+      ]
+    },
+    {
+      "id": "FB_053",
+      "type": "single",
+      "query": "Was there any drop in Cash & Cash equivalents between FY 2023 and Q2 of FY2024?",
+      "gold": [
+        "BESTBUY"
+      ],
+      "answer": "Yes, there was a decline of ~42% between FY2023 and Q2 of FY 2024.",
+      "facts": [
+        "~42%",
+        "FY2023",
+        "Q2",
+        "2024."
+      ]
+    },
+    {
+      "id": "FB_054",
+      "type": "single",
+      "query": "Was there any change in the number of Best Buy stores between Q2 of FY2024 and FY2023?",
+      "gold": [
+        "BESTBUY"
+      ],
+      "answer": "Yes, there is decline in number stores by 1.32% from 982 stores in Q2 FY 2023 to 969 by the end of Q2 FY2024.",
+      "facts": [
+        "1.32%",
+        "982",
+        "Q2",
+        "2023"
+      ]
+    },
+    {
+      "id": "FB_055",
+      "type": "single",
+      "query": "Which Best Buy product category performed the best (by top line) in the domestic (USA) Market during Q2 of FY2024?",
+      "gold": [
+        "BESTBUY"
+      ],
+      "answer": "The entertainment segment experienced the highest growth of 9% during Q2 FY2024, primarily from gaming division.",
+      "facts": [
+        "9%",
+        "Q2",
+        "FY2024,"
+      ]
+    },
+    {
+      "id": "FB_056",
+      "type": "single",
+      "query": "Considering the data in the balance sheet, what is Block's (formerly known as Square) FY2016 working capital ratio? Define working capital ratio as total current assets divided by total current liabilities. Round your answer to two decimal places.",
+      "gold": [
+        "BLOCK"
+      ],
+      "answer": "1.73",
+      "facts": [
+        "1.73"
+      ]
+    },
+    {
+      "id": "FB_057",
+      "type": "single",
+      "query": "What is the FY2019 - FY2020 total revenue growth rate for Block (formerly known as Square)? Answer in units of percents and round to one decimal place. Approach the question asked by assuming the standpoint of an investment banking analyst who only has access to the statement of income.",
+      "gold": [
+        "BLOCK"
+      ],
+      "answer": "101.5%",
+      "facts": [
+        "101.5%"
+      ]
+    },
+    {
+      "id": "FB_058",
+      "type": "single",
+      "query": "Using the cash flow statement, answer the following question to the best of your abilities: how much did Block (formerly known as Square) generate in cash flow from operating activities in FY2020? Answer in USD millions.",
+      "gold": [
+        "BLOCK"
+      ],
+      "answer": "$382.00",
+      "facts": [
+        "$382.00"
+      ]
+    },
+    {
+      "id": "FB_059",
+      "type": "single",
+      "query": "We need to calculate a financial metric by using information only provided within the balance sheet. Please answer the following question: what is Boeing's year end FY2018 net property, plant, and equipment (in USD millions)?",
+      "gold": [
+        "BOEING"
+      ],
+      "answer": "$12645.00",
+      "facts": [
+        "$12645.00"
+      ]
+    },
+    {
+      "id": "FB_060",
+      "type": "single",
+      "query": "Are there any product categories / service categories that represent more than 20% of Boeing's revenue for FY2022?",
+      "gold": [
+        "BOEING"
+      ],
+      "answer": "Yes. Boeing has product and service categories that represent more than 20% of Boeing's revenue for FY2022. These categories are Commercial Airplanes which comprises 39% of total revenue, Defence which comprises 35% of total revenue and Services which comprises 26% of total revenue.",
+      "facts": [
+        "20%",
+        "FY2022.",
+        "39%",
+        "35%"
+      ]
+    },
+    {
+      "id": "FB_061",
+      "type": "single",
+      "query": "Has Boeing reported any materially important ongoing legal battles from FY2022?",
+      "gold": [
+        "BOEING"
+      ],
+      "answer": "Yes. Multiple lawsuits have been filed against Boeing resulting from a 2018 Lion Air crash and a 2019 Ethiopian Airlines crash.",
+      "facts": [
+        "2018",
+        "2019"
+      ]
+    },
+    {
+      "id": "FB_062",
+      "type": "single",
+      "query": "Does Boeing have an improving gross margin profile as of FY2022? If gross margin is not a useful metric for a company like this, then state that and explain why.",
+      "gold": [
+        "BOEING"
+      ],
+      "answer": "Yes. Boeing has an improving gross margin profile as of FY2022. Gross profit improved from $3,017 million in FY2021 to $3,502 million in FY2022. Gross margin % improved from 4.8% in FY2021 to 5.3% in FY2022.",
+      "facts": [
+        "FY2022.",
+        "$3,017",
+        "FY2021",
+        "$3,502"
+      ]
+    },
+    {
+      "id": "FB_063",
+      "type": "single",
+      "query": "Who are the primary customers of Boeing as of FY2022?",
+      "gold": [
+        "BOEING"
+      ],
+      "answer": "Boeing's primary customers as of FY2022 are a limited number of commercial airlines and the US government. The US government accounted for 40% of Boeing's total revenues in FY2022.",
+      "facts": [
+        "FY2022",
+        "40%",
+        "FY2022."
+      ]
+    },
+    {
+      "id": "FB_064",
+      "type": "single",
+      "query": "Is Boeing's business subject to cyclicality?",
+      "gold": [
+        "BOEING"
+      ],
+      "answer": "Yes, Boeing's business is subject to cyclicality due to its exposure to the airline industry which is a cyclical industry.",
+      "facts": []
+    },
+    {
+      "id": "FB_065",
+      "type": "single",
+      "query": "What production rate changes is Boeing forecasting for FY2023?",
+      "gold": [
+        "BOEING"
+      ],
+      "answer": "Boeing forecasts an increase in the production rates for the 737, 777X and 787 aircrafts in 2023.",
+      "facts": [
+        "737,",
+        "777X",
+        "787",
+        "2023."
+      ]
+    },
+    {
+      "id": "FB_066",
+      "type": "cross",
+      "query": "How does Boeing's effective tax rate in FY2022 compare to FY2021?",
+      "gold": [
+        "BOEING"
+      ],
+      "answer": "Effective tax rate in FY2022 was 0.62%, compared to  -14.76% in FY2021.",
+      "facts": [
+        "FY2022",
+        "0.62%,",
+        "-14.76%",
+        "FY2021."
+      ]
+    },
+    {
+      "id": "FB_067",
+      "type": "single",
+      "query": "What is the FY2017 return on assets (ROA) for Coca Cola? ROA is defined as: FY2017 net income / (average total assets between FY2016 and FY2017). Round your answer to two decimal places. Give a response to the question by relying on the details shown in the balance sheet and the P&L statement.",
+      "gold": [
+        "COCACOLA"
+      ],
+      "answer": "0.01",
+      "facts": [
+        "0.01"
+      ]
+    },
+    {
+      "id": "FB_068",
+      "type": "single",
+      "query": "What is Coca Cola's FY2021 COGS % margin? Calculate what was asked by utilizing the line items clearly shown in the income statement.",
+      "gold": [
+        "COCACOLA"
+      ],
+      "answer": "39.7%",
+      "facts": [
+        "39.7%"
+      ]
+    },
+    {
+      "id": "FB_069",
+      "type": "single",
+      "query": "What is Coca Cola's FY2022 dividend payout ratio (using total cash dividends paid and net income attributable to shareholders)? Round answer to two decimal places. Answer the question asked by assuming you only have access to information clearly displayed in the cash flow statement and the income statement.",
+      "gold": [
+        "COCACOLA"
+      ],
+      "answer": "0.8",
+      "facts": [
+        "0.8"
+      ]
+    },
+    {
+      "id": "FB_070",
+      "type": "single",
+      "query": "Based on the information provided primarily in the balance sheet and the statement of income, what is FY2020 days payable outstanding (DPO) for Corning? DPO is defined as: 365 * (average accounts payable between FY2019 and FY2020) / (FY2020 COGS + change in inventory between FY2019 and FY2020). Round your answer to two decimal places.",
+      "gold": [
+        "CORNING"
+      ],
+      "answer": "63.86",
+      "facts": [
+        "63.86"
+      ]
+    },
+    {
+      "id": "FB_071",
+      "type": "single",
+      "query": "Taking into account the information outlined in the income statement, what is the FY2019 - FY2021 3 year average unadjusted operating income % margin for Corning? Answer in units of percents and round to one decimal place.",
+      "gold": [
+        "CORNING"
+      ],
+      "answer": "10.3%",
+      "facts": [
+        "10.3%"
+      ]
+    },
+    {
+      "id": "FB_072",
+      "type": "single",
+      "query": "How much has the effective tax rate of Corning changed between FY2021 and FY2022?",
+      "gold": [
+        "CORNING"
+      ],
+      "answer": "The effective tax rate of Corning has changed from 20% in FY2021 to 23% in FY 2022.",
+      "facts": [
+        "20%",
+        "FY2021",
+        "23%",
+        "2022."
+      ]
+    },
+    {
+      "id": "FB_073",
+      "type": "single",
+      "query": "Does Corning have positive working capital based on FY2022 data? If working capital is not a useful or relevant metric for this company, then please state that and explain why.",
+      "gold": [
+        "CORNING"
+      ],
+      "answer": "Yes. Corning had a positive working capital amount of $831 million by FY 2022 close. This answer considers only operating current assets and current liabilities that were clearly shown in the balance sheet.",
+      "facts": [
+        "$831",
+        "2022"
+      ]
+    },
+    {
+      "id": "FB_074",
+      "type": "single",
+      "query": "Using only the information within the balance sheet, how much total assets did Costco have at the end of FY2021? Answer in USD millions.",
+      "gold": [
+        "COSTCO"
+      ],
+      "answer": "$59268.00",
+      "facts": [
+        "$59268.00"
+      ]
+    },
+    {
+      "id": "FB_075",
+      "type": "single",
+      "query": "What is the FY2018 fixed asset turnover ratio for CVS Health? Fixed asset turnover ratio is defined as: FY2018 revenue / (average PP&E between FY2017 and FY2018). Round your answer to two decimal places. Calculate what was asked by utilizing the line items clearly shown in the P&L statement and the balance sheet.",
+      "gold": [
+        "CVSHEALTH"
+      ],
+      "answer": "17.98",
+      "facts": [
+        "17.98"
+      ]
+    },
+    {
+      "id": "FB_076",
+      "type": "single",
+      "query": "Is CVS Health a capital-intensive business based on FY2022 data?",
+      "gold": [
+        "CVSHEALTH"
+      ],
+      "answer": "Yes, CVS Health requires an extensive asset base to operate, which is evident from its ROA of only 1.82% in 2022 and 3.39% in 2021, though it should be noted that a significant portion of this asset base is goodwill, and CVS's fixed assets/total assets ratio is on the lower side of 5.6%.",
+      "facts": [
+        "1.82%",
+        "2022",
+        "3.39%",
+        "2021,"
+      ]
+    },
+    {
+      "id": "FB_077",
+      "type": "single",
+      "query": "Has CVS Health reported any materially important ongoing legal battles from 2022, 2021 and 2020?",
+      "gold": [
+        "CVSHEALTH"
+      ],
+      "answer": "Yes, CVS Health has been involved in multiple ongoing legal battles. Some notable legal dispute areas for CVS are: (1) usual and customary pricing litigation: where it's claimed that CVS\u00e2\u0080\u0099s retail pharmacies overcharged for prescription drugs; (2) PBM litigation and investigations: where it's claimed that that rebate agreements between the drug manufacturers and PBMs caused inflated prices for certain drug products; and (3) controlled substances litigation: legal matters around opioids for which CVS has agreed to pay up to $4.3 billion to claimants in remediation and $625 million to attorneys and fees",
+      "facts": [
+        "(1)",
+        "(2)",
+        "(3)",
+        "$4.3"
+      ]
+    },
+    {
+      "id": "FB_078",
+      "type": "single",
+      "query": "Has CVS Health paid dividends to common shareholders in Q2 of FY2022?",
+      "gold": [
+        "CVSHEALTH"
+      ],
+      "answer": "Yes, CVS paid a $ 0.55 dividend per share every quarter in FY2022",
+      "facts": [
+        "0.55",
+        "FY2022"
+      ]
+    },
+    {
+      "id": "FB_079",
+      "type": "single",
+      "query": "Does Foot Locker's new CEO have previous CEO experience in a similar company to Footlocker?",
+      "gold": [
+        "FOOTLOCKER"
+      ],
+      "answer": "Yes. She was previous CEO of Ulta Beauty which means she had to manage a large retail company that has brick and mortar + online business. So yes she was a CEO in a similar company to Foot Locker before this.",
+      "facts": []
+    }
+  ],
+  "doc_aliases": {
+    "3M_2018_10K": [
+      "3M"
+    ],
+    "3M_2022_10K": [
+      "3M"
+    ],
+    "3M_2023Q2_10Q": [
+      "3M"
+    ],
+    "ACTIVISIONBLIZZARD_2019_10K": [
+      "ACTIVISIONBLIZZARD"
+    ],
+    "ADOBE_2015_10K": [
+      "ADOBE"
+    ],
+    "ADOBE_2016_10K": [
+      "ADOBE"
+    ],
+    "ADOBE_2017_10K": [
+      "ADOBE"
+    ],
+    "ADOBE_2022_10K": [
+      "ADOBE"
+    ],
+    "AES_2022_10K": [
+      "AES"
+    ],
+    "AMAZON_2017_10K": [
+      "AMAZON"
+    ],
+    "AMAZON_2019_10K": [
+      "AMAZON"
+    ],
+    "AMCOR_2020_10K": [
+      "AMCOR"
+    ],
+    "AMCOR_2022_8K_dated-2022-07-01": [
+      "AMCOR"
+    ],
+    "AMCOR_2023_10K": [
+      "AMCOR"
+    ],
+    "AMCOR_2023Q2_10Q": [
+      "AMCOR"
+    ],
+    "AMCOR_2023Q4_EARNINGS": [
+      "AMCOR"
+    ],
+    "AMD_2015_10K": [
+      "AMD"
+    ],
+    "AMD_2022_10K": [
+      "AMD"
+    ],
+    "AMERICANEXPRESS_2022_10K": [
+      "AMERICANEXPRESS"
+    ],
+    "AMERICANWATERWORKS_2020_10K": [
+      "AMERICANWATERWORKS"
+    ],
+    "AMERICANWATERWORKS_2021_10K": [
+      "AMERICANWATERWORKS"
+    ],
+    "AMERICANWATERWORKS_2022_10K": [
+      "AMERICANWATERWORKS"
+    ],
+    "BESTBUY_2017_10K": [
+      "BESTBUY"
+    ],
+    "BESTBUY_2019_10K": [
+      "BESTBUY"
+    ],
+    "BESTBUY_2023_10K": [
+      "BESTBUY"
+    ],
+    "BESTBUY_2024Q2_10Q": [
+      "BESTBUY"
+    ],
+    "BLOCK_2016_10K": [
+      "BLOCK"
+    ],
+    "BLOCK_2020_10K": [
+      "BLOCK"
+    ],
+    "BOEING_2018_10K": [
+      "BOEING"
+    ],
+    "BOEING_2022_10K": [
+      "BOEING"
+    ],
+    "COCACOLA_2017_10K": [
+      "COCACOLA"
+    ],
+    "COCACOLA_2021_10K": [
+      "COCACOLA"
+    ],
+    "COCACOLA_2022_10K": [
+      "COCACOLA"
+    ],
+    "CORNING_2020_10K": [
+      "CORNING"
+    ],
+    "CORNING_2021_10K": [
+      "CORNING"
+    ],
+    "CORNING_2022_10K": [
+      "CORNING"
+    ],
+    "COSTCO_2021_10K": [
+      "COSTCO"
+    ],
+    "CVSHEALTH_2018_10K": [
+      "CVSHEALTH"
+    ],
+    "CVSHEALTH_2022_10K": [
+      "CVSHEALTH"
+    ],
+    "FOOTLOCKER_2022_8K_dated_2022-08-19": [
+      "FOOTLOCKER"
+    ],
+    "FOOTLOCKER_2022_8K_dated-2022-05-20": [
+      "FOOTLOCKER"
+    ],
+    "GENERALMILLS_2019_10K": [
+      "GENERALMILLS"
+    ],
+    "GENERALMILLS_2020_10K": [
+      "GENERALMILLS"
+    ],
+    "GENERALMILLS_2022_10K": [
+      "GENERALMILLS"
+    ],
+    "JOHNSON_JOHNSON_2022_10K": [
+      "JOHNSON"
+    ],
+    "JOHNSON_JOHNSON_2022Q4_EARNINGS": [
+      "JOHNSON"
+    ],
+    "JOHNSON_JOHNSON_2023_8K_dated-2023-08-30": [
+      "JOHNSON"
+    ],
+    "JOHNSON_JOHNSON_2023Q2_EARNINGS": [
+      "JOHNSON"
+    ],
+    "JPMORGAN_2021Q1_10Q": [
+      "JPMORGAN"
+    ],
+    "JPMORGAN_2022_10K": [
+      "JPMORGAN"
+    ],
+    "JPMORGAN_2022Q2_10Q": [
+      "JPMORGAN"
+    ],
+    "JPMORGAN_2023Q2_10Q": [
+      "JPMORGAN"
+    ],
+    "KRAFTHEINZ_2019_10K": [
+      "KRAFTHEINZ"
+    ],
+    "LOCKHEEDMARTIN_2020_10K": [
+      "LOCKHEEDMARTIN"
+    ],
+    "LOCKHEEDMARTIN_2021_10K": [
+      "LOCKHEEDMARTIN"
+    ],
+    "LOCKHEEDMARTIN_2022_10K": [
+      "LOCKHEEDMARTIN"
+    ],
+    "MGMRESORTS_2018_10K": [
+      "MGMRESORTS"
+    ],
+    "MGMRESORTS_2020_10K": [
+      "MGMRESORTS"
+    ],
+    "MGMRESORTS_2022_10K": [
+      "MGMRESORTS"
+    ],
+    "MGMRESORTS_2022Q4_EARNINGS": [
+      "MGMRESORTS"
+    ],
+    "MGMRESORTS_2023Q2_10Q": [
+      "MGMRESORTS"
+    ],
+    "MICROSOFT_2016_10K": [
+      "MICROSOFT"
+    ],
+    "MICROSOFT_2023_10K": [
+      "MICROSOFT"
+    ],
+    "NETFLIX_2015_10K": [
+      "NETFLIX"
+    ],
+    "NETFLIX_2017_10K": [
+      "NETFLIX"
+    ],
+    "NIKE_2018_10K": [
+      "NIKE"
+    ],
+    "NIKE_2019_10K": [
+      "NIKE"
+    ],
+    "NIKE_2021_10K": [
+      "NIKE"
+    ],
+    "NIKE_2023_10K": [
+      "NIKE"
+    ],
+    "PAYPAL_2022_10K": [
+      "PAYPAL"
+    ],
+    "PEPSICO_2021_10K": [
+      "PEPSICO"
+    ],
+    "PEPSICO_2022_10K": [
+      "PEPSICO"
+    ],
+    "PEPSICO_2023_8K_dated-2023-05-05": [
+      "PEPSICO"
+    ],
+    "PEPSICO_2023_8K_dated-2023-05-30": [
+      "PEPSICO"
+    ],
+    "PEPSICO_2023Q1_EARNINGS": [
+      "PEPSICO"
+    ],
+    "PFIZER_2021_10K": [
+      "PFIZER"
+    ],
+    "Pfizer_2023Q2_10Q": [
+      "Pfizer"
+    ],
+    "ULTABEAUTY_2023_10K": [
+      "ULTABEAUTY"
+    ],
+    "ULTABEAUTY_2023Q4_EARNINGS": [
+      "ULTABEAUTY"
+    ],
+    "VERIZON_2021_10K": [
+      "VERIZON"
+    ],
+    "VERIZON_2022_10K": [
+      "VERIZON"
+    ],
+    "WALMART_2018_10K": [
+      "WALMART"
+    ],
+    "WALMART_2019_10K": [
+      "WALMART"
+    ],
+    "WALMART_2020_10K": [
+      "WALMART"
+    ]
+  }
+}
